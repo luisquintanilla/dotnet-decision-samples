@@ -1,2 +1,129 @@
-# dotnet-decision-samples
-Samples for IDecisionClient (Microsoft.Extensions.AI decisions): typed decisions, routing, and evaluation
+# Decisions in .NET: samples
+
+Small, runnable C# file-based apps that show `IDecisionClient`, the experimental decision API in
+[`Microsoft.Extensions.AI`](https://www.nuget.org/packages/Microsoft.Extensions.AI).
+
+A decision model reads an input and answers a fixed set of questions about it. You list every
+allowed answer up front: yes or no, one option from a list, or a level on a scale. The model
+returns a probability for each answer, so there's nothing to parse and you can see how sure it
+is. You describe the questions with a C# record, send any .NET object (and images) as input, and
+get your record back, filled in with the model's answers.
+
+> [!NOTE]
+> These APIs are experimental (`MEAI001`) and the packages aren't on nuget.org yet. See
+> [Packages](#packages). Expect the API to change.
+
+## What you need
+
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- An Azure OpenAI resource with a decision model deployment. `02-route.cs` and `04-tool.cs` also
+  need a chat model deployment; for `02-route.cs` it must support reasoning effort.
+- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The samples sign in
+  with `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys. Run `az login` with an
+  account that has a role on the resource that can call its deployments, such as
+  **Cognitive Services OpenAI User**.
+
+Set these environment variables:
+
+| Variable | Used by | Value |
+|---|---|---|
+| `AZURE_OPENAI_ENDPOINT` | All | `https://<your-resource>.cognitiveservices.azure.com/` |
+| `AZURE_OPENAI_DECISION_DEPLOYMENT` | All | Your decision model deployment |
+| `AZURE_OPENAI_CHAT_DEPLOYMENT` | `02-route.cs`, `04-tool.cs` | A chat model deployment |
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<your-resource>.cognitiveservices.azure.com/"
+$env:AZURE_OPENAI_DECISION_DEPLOYMENT = "<your decision deployment>"
+$env:AZURE_OPENAI_CHAT_DEPLOYMENT = "<your chat deployment>"
+```
+
+## Samples
+
+Run each one from the repo root with `dotnet run <file>`.
+
+| Sample | What it shows |
+|---|---|
+| [`01-decide.cs`](01-decide.cs) | A typed decision on a support ticket: category, refund probability, and urgency in one request. Then the same questions about a [screenshot](declined-payment.png), and what happens when the model won't answer some questions. |
+| [`02-route.cs`](02-route.cs) | Route chat requests with a decision: one chat model, low or high reasoning effort, chosen per request by `RoutingChatClient`. Pass your own prompts after `--`. |
+| [`03-evaluate.cs`](03-evaluate.cs) | Use a decision model as the judge in [Microsoft.Extensions.AI.Evaluation](https://learn.microsoft.com/dotnet/ai/evaluation/libraries): a refund policy check and a coherence score, written to an HTML report. |
+| [`04-tool.cs`](04-tool.cs) | Turn a decision into a tool with `AsAIFunction`, so a chat model can call it. |
+
+### Evaluate responses
+
+`03-evaluate.cs` evaluates fixed replies, so every run shows a pass, a failure, and a reply the
+policy doesn't apply to. It writes the results to `eval-results/` and an HTML report to
+`eval-results/report.html`. You can also build the report with the `aieval` tool:
+
+```powershell
+dotnet tool install Microsoft.Extensions.AI.Evaluation.Console --create-manifest-if-needed
+dotnet tool run aieval report --path eval-results --output report.html
+```
+
+![The evaluation report: refund policy and coherence for six replies](docs/images/evaluation-report.png)
+
+Select a scenario to see the decision model, its token usage, and the probabilities behind each
+verdict:
+
+![One scenario in the report: the refund policy failed with p-compliant 0.00](docs/images/evaluation-report-case.png)
+
+## Add decisions to your app
+
+The samples create a client and use it directly. In an ASP.NET Core app or a worker service,
+register it once, the same way you register an `IChatClient`, and inject `IDecisionClient` where
+you need it:
+
+```csharp
+builder.Services.AddDecisionClient(services =>
+        new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential())
+            .GetDecisionsClient()
+            .AsIDecisionClient(deployment))
+    .UseLogging();
+```
+
+`UseLogging` adds logging middleware to the pipeline. To write your own middleware, derive from
+`DelegatingDecisionClient` and add it with `Use`.
+
+> [!NOTE]
+> `AddDecisionClient` and the decision middleware ([dotnet/extensions#7999](https://github.com/dotnet/extensions/pull/7999))
+> aren't in the `11.0.0-decisions.4` packages these samples use, so this snippet isn't one of the
+> samples yet.
+
+## Run decisions locally
+
+LiquidAI's d1 models are small decision models that run on your machine with llama.cpp. See
+[luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet)
+for a sample `IDecisionClient` that talks to a local llama.cpp server. To switch, change the line
+that creates the client; the rest of the code stays the same.
+
+## Packages
+
+Package versions for all samples are in [`Directory.Packages.props`](Directory.Packages.props),
+so the `#:package` directives in the samples don't repeat them.
+
+The decision APIs aren't on nuget.org yet. Until preview packages ship:
+
+1. Pack `Microsoft.Extensions.AI`, `Microsoft.Extensions.AI.Abstractions`, and
+   `Microsoft.Extensions.AI.OpenAI` from [dotnet/extensions](https://github.com/dotnet/extensions)
+   with the decision changes.
+2. Copy the three `.nupkg` files into [`local-feed/`](local-feed/).
+3. Set `DecisionsVersion` in `Directory.Packages.props` to their version.
+
+[`NuGet.config`](NuGet.config) restores those three packages from `local-feed/` and everything
+else from nuget.org. When the previews publish, we'll update the versions here and remove the
+local feed.
+
+## The APIs
+
+- `IDecisionClient` and the decision request and response types are in
+  `Microsoft.Extensions.AI.Abstractions` ([dotnet/extensions#7795](https://github.com/dotnet/extensions/pull/7795)).
+- `DecisionDefinition<T>`, the typed `GetDecisionAsync`, and `AsAIFunction` are in
+  `Microsoft.Extensions.AI` ([dotnet/extensions#7796](https://github.com/dotnet/extensions/pull/7796)).
+- The OpenAI and Azure OpenAI provider is in `Microsoft.Extensions.AI.OpenAI`
+  ([dotnet/extensions#7957](https://github.com/dotnet/extensions/pull/7957)).
+
+Tell us what you'd use decisions for, and where the API gets in your way, in
+[dotnet/extensions](https://github.com/dotnet/extensions/issues).
+
+## License
+
+[MIT](LICENSE)
