@@ -74,7 +74,9 @@ you need it:
 
 ```csharp
 builder.Services.AddDecisionClient(services =>
-        new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential())
+        new OpenAIClient(
+                new BearerTokenPolicy(new DefaultAzureCredential(), "https://ai.azure.com/.default"),
+                new OpenAIClientOptions { Endpoint = new Uri(endpoint, "/openai/v1") })
             .GetDecisionsClient()
             .AsIDecisionClient(deployment))
     .UseLogging();
