@@ -10,6 +10,7 @@
 #:package Microsoft.Extensions.AI.OpenAI
 #:package Microsoft.Extensions.AI.Evaluation.Reporting
 #:package Azure.Identity
+#:include common/AzdEnvironment.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);MEAI001;OPENAI001;AIEVAL001
 

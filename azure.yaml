@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# Optional. Creates one keyless Microsoft Foundry resource with a decision model and a chat model.
+#   azd provision       then run any sample with dotnet run
+#   azd down --purge    delete everything when you're done
+name: dotnet-decision-samples
+infra:
+  provider: bicep
+  path: infra

@@ -1,4 +1,5 @@
 bin/
+.azure/
 obj/
 .vs/
 .vscode/

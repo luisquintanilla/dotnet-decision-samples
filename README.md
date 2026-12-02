@@ -16,14 +16,39 @@ get your record back, filled in with the model's answers.
 ## What you need
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
-- An Azure OpenAI resource with a decision model deployment. `02-route.cs` and `04-tool.cs` also
-  need a chat model deployment; for `02-route.cs` it must support reasoning effort.
 - The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The samples sign in
-  with `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys. Run `az login` with an
-  account that has a role on the resource that can call its deployments, such as
-  **Cognitive Services OpenAI User**.
+  with `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys.
+- A Microsoft Foundry resource with a decision model deployment. `02-route.cs` and `04-tool.cs`
+  also need a chat model deployment; for `02-route.cs` it must support reasoning effort.
 
-Set these environment variables:
+### Create the resources with azd
+
+With the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd),
+one command creates everything:
+
+```powershell
+az login
+azd auth login
+azd provision
+```
+
+`azd provision` asks for a subscription, a region, and a resource group. It then creates a
+Foundry resource with key access turned off, deploys `gpt-6-luna` for decisions and
+`gpt-6.1-sol` for chat, and gives you the **Foundry User** role on the resource. The samples read
+the endpoint and deployment names from the `.azure` folder azd creates, so you can go straight to
+`dotnet run`. The template only offers regions where the Decisions API is available.
+
+The deployments are pay-as-you-go. When you're done, delete everything with:
+
+```powershell
+azd down --purge
+```
+
+### Use a resource you already have
+
+Run `az login` with an account that has a role on the resource that can call its deployments,
+such as **Foundry User** or **Cognitive Services OpenAI User**. Then set these environment
+variables. They take precedence over any values from azd.
 
 | Variable | Used by | Value |
 |---|---|---|
