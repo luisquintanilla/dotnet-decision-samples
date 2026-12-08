@@ -11,7 +11,6 @@ eval-results/
 local-feed/*.nupkg
 
 # Jeveration assets and generated output must stay outside source control.
-.aspire/
 *.onnx
 *.onnx_data
 *.partial

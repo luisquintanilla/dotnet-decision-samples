@@ -1,7 +1,6 @@
 #!/usr/bin/env dotnet
 // One joint set of image-code decisions, followed by prompt-conditioned decoding.
-// Direct: dotnet run 08-jeveration.cs
-// Aspire: aspire run --apphost apphost.cs
+// Run: dotnet run 05-jeveration.cs
 #:project src/Jeveration.Decisions/Jeveration.Decisions.csproj
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);MEAI001

@@ -72,7 +72,7 @@ Run each one from the repo root with `dotnet run <file>`.
 | [`02-route.cs`](02-route.cs) | Route chat requests with a decision: one chat model, low or high reasoning effort, chosen per request by `RoutingChatClient`. Pass your own prompts after `--`. |
 | [`03-evaluate.cs`](03-evaluate.cs) | Use a decision model as the judge in [Microsoft.Extensions.AI.Evaluation](https://learn.microsoft.com/dotnet/ai/evaluation/libraries): a refund policy check and a coherence score, written to an HTML report. |
 | [`04-tool.cs`](04-tool.cs) | Turn a decision into a tool with `AsAIFunction`, so a chat model can call it. |
-| [`08-jeveration.cs`](08-jeveration.cs) | Local text-to-image: `IImageGenerator` consumes 128 real fixed-schema `IDecisionClient` answers, then decodes them with the original prompt to one PNG. No Azure resource or model server. |
+| [`05-jeveration.cs`](05-jeveration.cs) | Local text-to-image: `IImageGenerator` consumes 128 real fixed-schema `IDecisionClient` answers, then decodes them with the original prompt to one PNG. No Azure resource or model server. |
 
 ### Evaluate responses
 
@@ -131,7 +131,7 @@ weights: [linoyts/Jeveration-int8-ONNX](https://huggingface.co/linoyts/Jeveratio
 pinned to `687b4fe9993ade3525b54056708406152333bd27`.
 
 ```text
-Aspire AppHost -> file-based C# sample
+05-jeveration.cs (file-based C# sample, in-process)
   IImageGenerator
     -> injected IDecisionClient -> embeddings + eight backbone partitions + head
     <- 128 selected code IDs
@@ -144,28 +144,18 @@ All code positions share one seeded random state and are sampled jointly. Decodi
 requires the exact original prompt. There is no refinement loop, Python runtime, custom
 native host, Ollama dependency, hosted inference, or extra inference server.
 
-### Run with Aspire
+### Run
 
-Use the .NET 11 SDK, the local preview packages described below, and the
-[Aspire CLI](https://aspire.dev/get-started/install-cli/). Windows x64 CPU is the verified
-configuration. ONNX Runtime and the Hugging Face tokenizer binding include prebuilt native
-libraries; no C++ compiler is needed.
-
-```powershell
-aspire run --apphost apphost.cs
-```
-
-The `jeveration` resource runs once and exits after saving its image. The AppHost/dashboard
-stays available for lifecycle logs until stopped. This is an in-process batch job, not an
-HTTP service: there is no endpoint or readiness probe. The AppHost deliberately uses
-`AddCSharpApp`; Aspire 17 still supports it but emits migration warnings for that API and
-the file-based AppHost SDK.
-
-The same sample runs without Aspire:
+Use the .NET 11 SDK and the local preview packages described below. Windows x64 CPU is the
+verified configuration. ONNX Runtime and the Hugging Face tokenizer binding include prebuilt
+native libraries; no C++ compiler, Python, Node, or model server is needed.
 
 ```powershell
-dotnet run 08-jeveration.cs
+dotnet run 05-jeveration.cs
 ```
+
+The sample runs once in-process, logs lifecycle stages and timings, saves the image, and exits.
+Configure it with these environment variables:
 
 | Environment variable | Default / behavior |
 |---|---|
@@ -238,11 +228,11 @@ On Windows x64, an 8-core/16-logical-processor host, four inference threads, ONN
 
 | Measurement | Observed |
 |---|---|
-| Aspire-started joint sampling | 15.28 seconds |
-| Aspire-started CLIP/decoding/PNG | 3.17 seconds |
-| App preparation + loading + generation, cached assets | 40.17 seconds |
-| Loaded resident working set, separate direct run | 3,616 MiB |
-| Peak working set during generation | Approximately 7,850 MiB |
+| Joint sampling | 15.40 seconds |
+| CLIP/decoding/PNG | 3.12 seconds |
+| App preparation + loading + generation, cached assets | 39.52 seconds |
+| Loaded resident working set | 3,618 MiB |
+| Peak working set during generation | Approximately 7,820 MiB |
 | Output | 128 valid code IDs; independently decodable 512 x 512 PNG, 704,290 bytes |
 
 These are observations, not minimum RAM or speed guarantees. Resident working set is not
@@ -267,12 +257,15 @@ finite sampling, RGB conversion, and revision rejection. Tokenizer fixture tests
 if the pinned cache has not been prepared. The opt-in probe loads every actual graph, performs
 CPU sampling/decoding, and exercises native cancellation and subsequent runtime reuse.
 
+`tools\Jeveration.Probe` and `tools\Jeveration.PyTorchCompare` are **maintainer-only, opt-in**
+reproducibility tools. Normal use of the sample needs neither of them.
+
 For an independent numerical comparison, copy `tools\Jeveration.Probe\reference` to an external
 scratch directory, run `npm install` there, then `node verify.mjs <external-fixture-directory>`.
 Pass that fixture directory as the sole argument after `--` to `dotnet run --project
 tools\Jeveration.Probe`. It requires exact code agreement and tolerates at most `1e-6` random
 tensor error and one RGB level. Node is **maintainer-only reference tooling**, not a runtime
-prerequisite for the sample or Aspire. The reference source revision and hash are pinned.
+prerequisite for the sample. The reference source revision and hash are pinned.
 
 A second, optional functional comparison targets the **official PyTorch implementation**
 (Carol-lyh/Jeveration `cf74be36`, official weights `48c66dce`, CPU float32).
@@ -288,7 +281,8 @@ following, without pass/fail tuning:
 - C# decoding of PyTorch's codes (PSNR).
 - A normal seeded C# run.
 
-`compose` draws a side-by-side sheet. Python is maintainer-only tooling; the sample never uses it.
+`compose` draws a side-by-side sheet. Python is maintainer-only tooling: it is **not** required
+to run the sample, its tests, or the library, and the sample never invokes it.
 
 On four benign prompts, tokens and the codebook/mask assets matched exactly. Top-1 agreement was
 119–124 of 128 codes, and shared-noise agreement was 118–127 of 128. The differences come from
@@ -307,12 +301,10 @@ Never add both native packages to a consuming app. Set `JEVERATION_DEVICE=cuda` 
 build and the matching NVIDIA driver/CUDA/cuDNN dependencies from the
 [ONNX Runtime compatibility requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html).
 Current default GPU builds use the CUDA 13 family and cuDNN 9, not arbitrary installed CUDA.
-For Aspire, an environment variable `UseCuda=true` supplies that property to child builds.
-For direct execution:
 
 ```powershell
 $env:JEVERATION_DEVICE = "cuda"
-dotnet run 08-jeveration.cs -p:UseCuda=true
+dotnet run 05-jeveration.cs -p:UseCuda=true
 ```
 
 Missing CUDA registration/dependencies fail; CPU fallback is disabled for requested CUDA.
@@ -321,8 +313,7 @@ CUDA operator compatibility, placement, memory, and output parity have **not** b
 To return to CPU, remove `UseCuda`/`JEVERATION_DEVICE` overrides and restore/rebuild normally.
 
 No private prompts or raw environment/diagnostic exports belong in published evidence.
-Application logs omit prompt text and model-cache/output paths; GenAI content capture is
-disabled in the AppHost. Dashboard configuration still exposes configured environment values.
+Application logs omit prompt text and model-cache/output paths.
 See [third-party notices](THIRD-PARTY-NOTICES.txt) and the bundled
 [Apache-2.0 license](licenses/Apache-2.0.txt); downloaded models and dependencies retain their
 own licenses. Do not redistribute weights without the upstream licenses and notices.
