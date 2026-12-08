@@ -33,6 +33,11 @@ seed always give the same picture; a new seed gives a different one.
 `IDecisionClient` interface is built for: ask questions with fixed answer options and get the
 chosen answers back.
 
+**Why do it this way?** Most image generators improve a picture over many steps. This one decides
+everything in one go, so it can be very fast on a GPU, and it reuses a language model instead of
+needing a separate image-only model. The trade-off is less detail than today's best image
+generators.
+
 **What this is not:** it isn't a chatbot, and it doesn't make business decisions. It only answers
 these 128 picture questions.
 
@@ -57,6 +62,29 @@ model built for fast, parallel decisions can also generate images in a single fo
   embedding of the same prompt, turns the 128 codes into a 512 x 512 image. TiTok is a *1D*
   image tokenizer: the codes are a compact sequence that describes the whole image, not a grid of
   patches.
+
+### What the codes are
+
+A code is a number from 0 to 8191 that selects one entry in TiTok's learned codebook. TiTok's
+encoder learned the codebook by compressing real images into 128 codes, and its decoder learned
+to rebuild images from them. Only the decoder ships in the export. One code on its own has no
+human meaning; the 128 codes together, about 208 bytes, describe the whole image.
+
+### Which model does what
+
+| Part | Model | Role |
+|---|---|---|
+| Choose the codes | Qwen's **language** layers, plus a new decision head | One forward pass. Qwen's normal text-output layer isn't included, so it never generates text. Its image-reading part isn't included either. |
+| Guide the decoder | CLIP text encoder | Summarizes the prompt for the decoder. |
+| Paint the pixels | TA-TiTok decoder | Turns 128 codes into a 512 x 512 image. This is the only vision model that runs. |
+
+### Compared with standard image generation
+
+| Approach | Steps per image | Notes |
+|---|---|---|
+| Diffusion | About 4–50 denoising steps | Highest quality today, with a purpose-built image network. |
+| Autoregressive | One step per token, often hundreds | Writes the image token by token. |
+| Jeveration | **One** decision pass, then a decode | Fixed cost, reuses a language model; less detail at 512 x 512, no iterative refinement. |
 
 The authors report 78 ms per image on one H200 GPU. The CPU numbers below are not comparable to
 that figure.
@@ -90,6 +118,11 @@ This is **not** a general business-decision model. The schema is fixed: the clie
 other questions, altered candidates, extra content or unknown options **before** running
 inference. The answers are real sampled codes with empty probability lists. The sample doesn't
 invent confidence scores or usage numbers.
+
+**Why not `IChatClient`?** Qwen is inside the pipeline, but it isn't chatting. It runs once,
+produces no text, and outputs scores over 8,192 codes for each of 128 positions. A chat contract
+(messages in, text out) would misrepresent that. If you want a chat model, for example to rewrite
+prompts before generation, compose a separate `IChatClient` in front of the `IImageGenerator`.
 
 ## Architecture
 
