@@ -12,4 +12,7 @@
     <PackageReference Include="Tokenizers.HuggingFace" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Jeveration.PyTorchCompare" />
+  </ItemGroup>
 </Project>

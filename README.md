@@ -274,6 +274,32 @@ tools\Jeveration.Probe`. It requires exact code agreement and tolerates at most 
 tensor error and one RGB level. Node is **maintainer-only reference tooling**, not a runtime
 prerequisite for the sample or Aspire. The reference source revision and hash are pinned.
 
+A second, optional functional comparison targets the **official PyTorch implementation**
+(Carol-lyh/Jeveration `cf74be36`, official weights `48c66dce`, CPU float32).
+`tools\Jeveration.PyTorchCompare\reference\pytorch_reference.py capture` runs the unmodified
+`JeverationPipeline.text_to_image` from an external Python environment and records its actual random
+state, logits, multinomial codes and image. `dotnet run --project tools\Jeveration.PyTorchCompare --
+<external-fixture-directory>` then feeds that frozen state into the C# ONNX graphs. It reports the
+following, without pass/fail tuning:
+
+- Logits error.
+- Top-1 agreement.
+- Agreement under one shared Gumbel tensor.
+- C# decoding of PyTorch's codes (PSNR).
+- A normal seeded C# run.
+
+`compose` draws a side-by-side sheet. Python is maintainer-only tooling; the sample never uses it.
+
+On four benign prompts, tokens and the codebook/mask assets matched exactly. Top-1 agreement was
+119–124 of 128 codes, and shared-noise agreement was 118–127 of 128. The differences come from
+int8/fp16 quantization of the ONNX export: maximum logit difference was about 1.15 and mean about 0.06–0.14.
+Decoding PyTorch's codes in C# reached 62.5–64.1 dB PSNR, with a maximum difference of 3 RGB levels.
+
+**The same seed does not give the same image in C# and PyTorch.** PyTorch draws with its CPU
+generator and samples codes with `torch.multinomial`. The sample uses the WebGPU reference's
+xoshiro128\*\* stream with Gumbel-max. Seeded runs share only 2–13 of 128 codes: different but
+equally valid samples of the same prompt.
+
 **CUDA is an unverified, strict opt-in experiment, not a claimed GPU-supported model path.**
 The project selects exactly one native package: CPU `Microsoft.ML.OnnxRuntime` by default, or
 `Microsoft.ML.OnnxRuntime.Gpu.Windows` 1.31.0 when the MSBuild property `UseCuda=true`.

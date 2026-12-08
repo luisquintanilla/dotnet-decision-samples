@@ -88,12 +88,29 @@ public sealed class JeverationRuntime : IDisposable
         finally { gate.Release(); }
     }
 
+    // Validation-only hook: logits for externally frozen random inputs (e.g. captured from the official PyTorch run).
+    internal Task<float[]> LogitsForFrozenInputsAsync(string prompt, float[] state, float t,
+        CancellationToken cancellationToken = default)
+    {
+        if (state.Length != 128 * 64 || !float.IsFinite(t) || t is < 0 or > 1)
+            throw new ArgumentException("Expected a 128 x 64 state and t in [0,1].");
+        return SerializedAsync(() => Logits(tokenizer.PromptIds(prompt), state, [t], cancellationToken), cancellationToken);
+    }
+
     private long[] Sample(string prompt, uint seed, CancellationToken ct)
     {
         var watch = Stopwatch.StartNew();
         ct.ThrowIfCancellationRequested();
         long[] ids = tokenizer.PromptIds(prompt);
         var (state, time, noise) = new ReferenceRandom(seed).Draw(codebook, mask);
+        float[] logits = Logits(ids, state, time, ct);
+        long[] result = ReferenceRandom.Sample(logits, noise);
+        log?.Invoke($"Sampling complete: {watch.Elapsed.TotalSeconds:F2}s");
+        return result;
+    }
+
+    private float[] Logits(long[] ids, float[] state, float[] time, CancellationToken ct)
+    {
         log?.Invoke("Sampling: one joint backbone evaluation for 128 codes.");
         float[] tail = Run("decision_embed_fp16.onnx", "tail", ct,
             Float("state", state, 1, 128, 64), Float("t", time, 1));
@@ -110,11 +127,8 @@ public sealed class JeverationRuntime : IDisposable
         }
         if (hidden.Length != 128 * 2560)
             throw new InvalidDataException("Final backbone output must contain exactly 128 decision positions.");
-        float[] logits = Run("head_fp16.onnx", "logits", ct,
+        return Run("head_fp16.onnx", "logits", ct,
             Float("hidden", hidden, 1, 128, 2560), Float("state", state, 1, 128, 64), Float("t", time, 1));
-        long[] result = ReferenceRandom.Sample(logits, noise);
-        log?.Invoke($"Sampling complete: {watch.Elapsed.TotalSeconds:F2}s");
-        return result;
     }
 
     private byte[] Decode(long[] codes, string prompt, CancellationToken ct)
