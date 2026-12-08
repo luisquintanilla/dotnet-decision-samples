@@ -208,6 +208,9 @@ Qwen prompts exceeding 128 body tokens are rejected, not silently truncated. The
 chat template is validated. CLIP follows the reference's lowercase/whitespace normalization,
 77-token limit retaining EOS, and **zero** padding. The prebuilt Rust tokenizer binding reads
 the supplied `tokenizer.json` files; the companion configurations are retained in the cache.
+`HuggingFaceTokenizer` exposes that binding as a `Microsoft.ML.Tokenizers.Tokenizer` (special
+tokens fixed per instance, UTF-16 offsets into the original text, token limits that never split a
+character), so prompt assembly consumes the standard abstraction with unchanged token IDs.
 Both token streams were checked against the independent Hugging Face JavaScript tokenizer.
 
 The xoshiro128** stream matches the ONNX JavaScript reference, including mask/code/noise draw
@@ -257,8 +260,8 @@ finite sampling, RGB conversion, and revision rejection. Tokenizer fixture tests
 if the pinned cache has not been prepared. The opt-in probe loads every actual graph, performs
 CPU sampling/decoding, and exercises native cancellation and subsequent runtime reuse.
 
-`tools\Jeveration.Probe` and `tools\Jeveration.PyTorchCompare` are **maintainer-only, opt-in**
-reproducibility tools. Normal use of the sample needs neither of them.
+`tools\Jeveration.Probe`, `tools\Jeveration.PyTorchCompare` and `tools\Jeveration.Benchmarks` are
+**maintainer-only, opt-in** reproducibility tools. Normal use of the sample needs none of them.
 
 For an independent numerical comparison, copy `tools\Jeveration.Probe\reference` to an external
 scratch directory, run `npm install` there, then `node verify.mjs <external-fixture-directory>`.
@@ -293,6 +296,38 @@ Decoding PyTorch's codes in C# reached 62.5–64.1 dB PSNR, with a maximum diffe
 generator and samples codes with `torch.multinomial`. The sample uses the WebGPU reference's
 xoshiro128\*\* stream with Gumbel-max. Seeded runs share only 2–13 of 128 codes: different but
 equally valid samples of the same prompt.
+
+### Benchmarks
+
+```powershell
+dotnet run -c Release --project tools\Jeveration.Benchmarks -- --filter "*"
+```
+
+The BenchmarkDotNet tool measures the sampler, PNG encoding, inter-graph managed copies, the
+tokenizer wrapper and, when the pinned cache exists, end-to-end sampling and decoding (one warmup
+and three measured runs, since each generation is long and uses several GB). Without the cache,
+the asset-dependent benchmarks are skipped. Results depend on the machine; these came from the
+same 8-core CPU host as above (.NET 10, Release, `MemoryDiagnoser`):
+
+| Benchmark | Mean | Allocated |
+|---|---:|---:|
+| End-to-end joint sampling (128 codes) | 13.70 s | 23.4 MB |
+| End-to-end CLIP + decoder + PNG | 3.06 s | 9.0 MB |
+| PNG encode, 512 x 512 | 44.3 ms | 6.9 MB |
+| Managed copies between graphs, upper bound per generation | 5.0 ms | 21.4 MB |
+| Joint sampler, scalar (shipped) | 1.70 ms | 1 KB |
+| Joint sampler, `TensorPrimitives` candidate | 1.49–1.58 ms | 129 KB |
+| Qwen prompt, direct binding vs `HuggingFaceTokenizer` | 35.9 µs vs 38.2 µs | 1.2 KB vs 1.3 KB |
+| CLIP prompt, direct binding vs `HuggingFaceTokenizer` | 60.5 µs vs 61.9 µs | 1.4 KB vs 1.5 KB |
+
+Inference dominates. Three candidate optimizations were measured and **not adopted** because
+none would change a generation by even 0.1%:
+
+- A `TensorPrimitives` sampler. It was exact only after a -0/+0 tie fix.
+- Removing inter-graph copies with `OrtValue`/IOBinding.
+- Vectorizing PNG quantization.
+
+The tokenizer wrapper is kept for the standard abstraction, not speed; its overhead is microseconds.
 
 **CUDA is an unverified, strict opt-in experiment, not a claimed GPU-supported model path.**
 The project selects exactly one native package: CPU `Microsoft.ML.OnnxRuntime` by default, or

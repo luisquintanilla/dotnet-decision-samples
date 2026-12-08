@@ -10,6 +10,7 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Condition="'$(UseCuda)' != 'true'" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime.Gpu.Windows" Condition="'$(UseCuda)' == 'true'" />
     <PackageReference Include="Tokenizers.HuggingFace" />
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
   </ItemGroup>
   <ItemGroup>

@@ -24,4 +24,6 @@ models or packaged applications; this notice does not replace those obligations.
 
 NuGet dependencies retain their own licenses and notices, including ONNX Runtime
 (MIT), Tokenizers.HuggingFace (Apache-2.0), huggingface/tokenizers (Apache-2.0),
-Google.Protobuf (BSD-3-Clause), and Microsoft.Extensions.AI (MIT).
+Google.Protobuf (BSD-3-Clause), Microsoft.ML.Tokenizers (MIT), and Microsoft.Extensions.AI (MIT).
+The maintainer-only benchmark tool additionally uses BenchmarkDotNet (MIT) and
+System.Numerics.Tensors (MIT).

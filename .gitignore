@@ -16,3 +16,5 @@ local-feed/*.nupkg
 *.partial
 jeveration-output/
 node_modules/
+
+BenchmarkDotNet.Artifacts/
