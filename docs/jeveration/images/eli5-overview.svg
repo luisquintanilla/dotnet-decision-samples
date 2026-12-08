@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">From a sentence to a picture in 128 picks</title>
+  <desc id="desc">Four steps: your sentence and a seed; the model reads it; the model makes 128 multiple-choice picks, each from 8,192 learned pieces; a decoder paints a 512 by 512 picture.</desc>
+  <rect width="1600" height="900" fill="#1c1a2e"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#34d8b0"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .mono { font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; }
+      .cap { font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+      .body { font-size: 24px; fill: #c9c6e3; }
+      .panel { fill: #25233a; }
+      .flow { stroke: #34d8b0; stroke-width: 3; fill: none; }
+    </style>
+  </defs>
+
+  <text x="75" y="95" class="sans" font-size="56" font-weight="700" fill="#ffffff">From a sentence to a picture in 128 picks</text>
+  <text x="75" y="145" class="sans" font-size="26" fill="#a99bff">How the sample makes an image, in plain language</text>
+
+  <!-- 1 -->
+  <rect x="75" y="210" width="335" height="500" rx="14" class="panel"/>
+  <text x="100" y="255" class="sans cap" fill="#c8a050">1 · YOUR SENTENCE</text>
+  <text x="100" y="320" class="sans" font-size="30" font-weight="600" fill="#ffffff">“A red fox in a</text>
+  <text x="100" y="360" class="sans" font-size="30" font-weight="600" fill="#ffffff">snowy forest.”</text>
+  <text x="100" y="430" class="sans body">Plus a seed number,</text>
+  <text x="100" y="462" class="sans body">here 42. Think of it</text>
+  <text x="100" y="494" class="sans body">as how the deck of</text>
+  <text x="100" y="526" class="sans body">cards is shuffled.</text>
+  <rect x="100" y="580" width="140" height="70" rx="10" fill="#3a3352" stroke="#c8a050" stroke-width="2"/>
+  <text x="170" y="625" class="mono" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">seed 42</text>
+
+  <path d="M410,460 L440,460" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- 2 -->
+  <rect x="446" y="210" width="335" height="500" rx="14" class="panel"/>
+  <text x="471" y="255" class="sans cap" fill="#5b8bf6">2 · READ IT</text>
+  <text x="471" y="320" class="sans body">A language model</text>
+  <text x="471" y="352" class="sans body">reads the sentence and</text>
+  <text x="471" y="384" class="sans body">turns its words into</text>
+  <text x="471" y="416" class="sans body">numbers it can work</text>
+  <text x="471" y="448" class="sans body">with.</text>
+  <g class="mono" font-size="24" fill="#ffffff">
+    <rect x="471" y="500" width="76" height="46" rx="8" fill="#2f3a66"/><text x="509" y="531" text-anchor="middle">red</text>
+    <rect x="557" y="500" width="76" height="46" rx="8" fill="#2f3a66"/><text x="595" y="531" text-anchor="middle">fox</text>
+    <rect x="643" y="500" width="110" height="46" rx="8" fill="#2f3a66"/><text x="698" y="531" text-anchor="middle">snowy</text>
+  </g>
+  <text x="471" y="610" class="sans body">Each bit of text becomes</text>
+  <text x="471" y="642" class="sans body">a list of numbers.</text>
+
+  <path d="M781,460 L811,460" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- 3: the decision -->
+  <rect x="817" y="210" width="335" height="500" rx="14" fill="#3a2342" stroke="#ff4fa3" stroke-width="3"/>
+  <text x="842" y="255" class="sans cap" fill="#ff7ab8">3 · MAKE 128 PICKS</text>
+  <text x="842" y="320" class="sans body">Each pick is a multiple-</text>
+  <text x="842" y="352" class="sans body">choice question with</text>
+  <text x="842" y="384" class="sans body">8,192 answers: learned</text>
+  <text x="842" y="416" class="sans body">visual pieces. All 128</text>
+  <text x="842" y="448" class="sans body">are made at once.</text>
+  <g class="mono" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">
+    <rect x="842" y="490" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="875" y="519">1724</text>
+    <rect x="914" y="490" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="947" y="519">3003</text>
+    <rect x="986" y="490" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="1019" y="519">1533</text>
+    <rect x="1058" y="490" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="1091" y="519">7244</text>
+    <rect x="842" y="542" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="875" y="571">4287</text>
+    <rect x="914" y="542" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="947" y="571">6321</text>
+    <rect x="986" y="542" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="1019" y="571">3889</text>
+    <rect x="1058" y="542" width="66" height="44" rx="8" fill="#6b2f5a"/><text x="1091" y="571">3360</text>
+  </g>
+  <text x="842" y="630" class="sans body">… 128 picks in total.</text>
+  <text x="842" y="662" class="sans body">Real picks for seed 42.</text>
+
+  <path d="M1152,460 L1182,460" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- 4 -->
+  <rect x="1188" y="210" width="337" height="500" rx="14" class="panel" stroke="#34d8b0" stroke-width="2"/>
+  <text x="1213" y="255" class="sans cap" fill="#34d8b0">4 · PAINT IT</text>
+  <text x="1213" y="320" class="sans body">A decoder turns the</text>
+  <text x="1213" y="352" class="sans body">picks, guided by your</text>
+  <text x="1213" y="384" class="sans body">sentence, into one</text>
+  <text x="1213" y="416" class="sans body">512 × 512 picture.</text>
+  <!-- simple illustration, not the real output -->
+  <g>
+    <rect x="1213" y="455" width="287" height="215" rx="10" fill="#cfe0ef"/>
+    <path d="M1213,610 Q1300,585 1380,605 T1500,600 L1500,660 Q1500,670 1490,670 L1223,670 Q1213,670 1213,660 Z" fill="#ffffff"/>
+    <path d="M1238,600 L1262,520 L1286,600 Z" fill="#2f6b4f"/>
+    <path d="M1252,560 L1262,532 L1272,560 Z" fill="#ffffff" opacity="0.85"/>
+    <path d="M1440,598 L1466,505 L1492,598 Z" fill="#2f6b4f"/>
+    <path d="M1455,548 L1466,518 L1477,548 Z" fill="#ffffff" opacity="0.85"/>
+    <ellipse cx="1360" cy="612" rx="46" ry="22" fill="#d8642a"/>
+    <path d="M1316,612 Q1280,600 1290,575 Q1312,596 1330,604 Z" fill="#d8642a"/>
+    <path d="M1290,575 Q1286,586 1296,590 L1300,582 Z" fill="#ffffff"/>
+    <path d="M1392,602 L1418,572 L1426,600 L1408,614 Z" fill="#d8642a"/>
+    <path d="M1410,578 L1414,560 L1420,576 Z" fill="#a8441a"/>
+    <path d="M1420,580 L1428,564 L1428,584 Z" fill="#a8441a"/>
+    <path d="M1426,600 L1440,606 L1420,610 Z" fill="#f4e6d8"/>
+    <rect x="1336" y="628" width="8" height="22" fill="#a8441a"/>
+    <rect x="1376" y="628" width="8" height="22" fill="#a8441a"/>
+  </g>
+
+  <text x="75" y="760" class="sans" font-size="24" fill="#ffffff">Same sentence + same seed → the same picture every time. A new seed → a different, equally valid picture.</text>
+
+  <line x1="75" y1="805" x2="1525" y2="805" stroke="#3a3756" stroke-width="2"/>
+  <text x="75" y="850" class="sans" font-size="22" fill="#9e9bbd">JEVERATION / ELI5 · Picks are the sample's real first eight codes for seed 42. The fox is an illustration.</text>
+</svg>

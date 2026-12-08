@@ -9,3 +9,12 @@ eval-results/
 
 # Locally packed preview packages; see local-feed/README.md
 local-feed/*.nupkg
+
+# Jeveration assets and generated output must stay outside source control.
+*.onnx
+*.onnx_data
+*.partial
+jeveration-output/
+node_modules/
+
+BenchmarkDotNet.Artifacts/

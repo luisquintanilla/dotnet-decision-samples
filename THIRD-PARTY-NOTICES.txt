@@ -1,0 +1,29 @@
+Jeveration sample
+================
+
+The C# random stream, prompt assembly, and inference orchestration are adaptations
+of the Apache-2.0 JavaScript reference by linoyts:
+https://huggingface.co/spaces/linoyts/Jeveration-WebGPU/blob/main/jeveration.js
+Inspected source revision: 58726ce39396d4ea1f3d516c62319e6c441cb7e3
+Changes: ported to C#, explicit input validation, native session lifecycle,
+shared thread pool, cancellation, and separate sampling/decoding adapters.
+The Apache-2.0 license is reproduced in licenses/Apache-2.0.txt.
+
+The downloaded community quantized model is NOT the unchanged official weights:
+https://huggingface.co/linoyts/Jeveration-int8-ONNX
+revision 687b4fe9993ade3525b54056708406152333bd27
+Apache-2.0, derived from:
+  Jeveration: https://github.com/Carol-lyh/Jeveration (Apache-2.0)
+  Qwen3.5-4B: https://huggingface.co/Qwen/Qwen3.5-4B (Apache-2.0)
+  TA-TiTok: https://github.com/bytedance/1d-tokenizer (Apache-2.0)
+  OpenAI CLIP: https://github.com/openai/CLIP (MIT)
+
+Weights are downloaded into an external cache, not bundled with this repository.
+Retain the model cards and all upstream licenses/notices when redistributing
+models or packaged applications; this notice does not replace those obligations.
+
+NuGet dependencies retain their own licenses and notices, including ONNX Runtime
+(MIT), Tokenizers.HuggingFace (Apache-2.0), huggingface/tokenizers (Apache-2.0),
+Google.Protobuf (BSD-3-Clause), Microsoft.ML.Tokenizers (MIT), and Microsoft.Extensions.AI (MIT).
+The maintainer-only benchmark tool additionally uses BenchmarkDotNet (MIT) and
+System.Numerics.Tensors (MIT).
