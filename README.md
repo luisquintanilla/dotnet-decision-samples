@@ -16,9 +16,9 @@ get your record back, filled in with the model's answers.
 ## What you need
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
-- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The samples sign in
+- For samples 01-04, the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). They sign in
   with `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys.
-- A Microsoft Foundry resource with a decision model deployment. `02-route.cs` and `04-tool.cs`
+- For samples 01-04, a Microsoft Foundry resource with a decision model deployment. `02-route.cs` and `04-tool.cs`
   also need a chat model deployment; for `02-route.cs` it must support reasoning effort.
 
 ### Create the resources with azd
@@ -72,6 +72,7 @@ Run each one from the repo root with `dotnet run <file>`.
 | [`02-route.cs`](02-route.cs) | Route chat requests with a decision: one chat model, low or high reasoning effort, chosen per request by `RoutingChatClient`. Pass your own prompts after `--`. |
 | [`03-evaluate.cs`](03-evaluate.cs) | Use a decision model as the judge in [Microsoft.Extensions.AI.Evaluation](https://learn.microsoft.com/dotnet/ai/evaluation/libraries): a refund policy check and a coherence score, written to an HTML report. |
 | [`04-tool.cs`](04-tool.cs) | Turn a decision into a tool with `AsAIFunction`, so a chat model can call it. |
+| [`08-jeveration.cs`](08-jeveration.cs) | Local text-to-image: `IImageGenerator` consumes 128 real fixed-schema `IDecisionClient` answers, then decodes them with the original prompt to one PNG. No Azure resource or model server. |
 
 ### Evaluate responses
 
@@ -121,6 +122,184 @@ LiquidAI's d1 models are small decision models that run on your machine with lla
 [luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet)
 for a sample `IDecisionClient` that talks to a local llama.cpp server. To switch, change the line
 that creates the client; the rest of the code stays the same.
+
+## Jeveration: decisions that generate an image
+
+The [official Jeveration release](https://github.com/Carol-lyh/Jeveration) is available.
+This sample uses the **community quantized ONNX derivative**, not the unchanged official
+weights: [linoyts/Jeveration-int8-ONNX](https://huggingface.co/linoyts/Jeveration-int8-ONNX),
+pinned to `687b4fe9993ade3525b54056708406152333bd27`.
+
+```text
+Aspire AppHost -> file-based C# sample
+  IImageGenerator
+    -> injected IDecisionClient -> embeddings + eight backbone partitions + head
+    <- 128 selected code IDs
+    -> CLIP(original prompt) + decoder(selected codes, text guidance)
+    <- DataContent(image/png), one 512 x 512 image
+```
+
+The eight partitions cover the 32 backbone layers **once**, not eight generation rounds.
+All code positions share one seeded random state and are sampled jointly. Decoding also
+requires the exact original prompt. There is no refinement loop, Python runtime, custom
+native host, Ollama dependency, hosted inference, or extra inference server.
+
+### Run with Aspire
+
+Use the .NET 11 SDK, the local preview packages described below, and the
+[Aspire CLI](https://aspire.dev/get-started/install-cli/). Windows x64 CPU is the verified
+configuration. ONNX Runtime and the Hugging Face tokenizer binding include prebuilt native
+libraries; no C++ compiler is needed.
+
+```powershell
+aspire run --apphost apphost.cs
+```
+
+The `jeveration` resource runs once and exits after saving its image. The AppHost/dashboard
+stays available for lifecycle logs until stopped. This is an in-process batch job, not an
+HTTP service: there is no endpoint or readiness probe. The AppHost deliberately uses
+`AddCSharpApp`; Aspire 17 still supports it but emits migration warnings for that API and
+the file-based AppHost SDK.
+
+The same sample runs without Aspire:
+
+```powershell
+dotnet run 08-jeveration.cs
+```
+
+| Environment variable | Default / behavior |
+|---|---|
+| `JEVERATION_PROMPT` | Benign fox-in-a-snowy-forest example. Not printed in application logs. |
+| `JEVERATION_SEED` | `42`, parsed as an explicit unsigned 32-bit integer. |
+| `JEVERATION_DEVICE` | `cpu`; unsupported values fail. |
+| `JEVERATION_CACHE` | `%LOCALAPPDATA%\Jeveration\<pinned-revision>` |
+| `JEVERATION_OUTPUT` | `%LOCALAPPDATA%\Jeveration\output\jeveration.png`; persists after process exit. |
+
+First startup downloads approximately **6.25 GB (5.82 GiB)** of model/tokenizer assets
+sequentially using .NET HTTP streaming. Keep the cache outside Git. Every required graph,
+adjacent external-data file, tokenizer, and sampling asset is checked against the pinned
+repository's SHA-256 LFS hash or Git blob hash before the cache is marked complete.
+An interrupted file remains `.partial`, is never treated as ready, and is retried on the next
+run. Startup currently needs internet for public revision metadata even with cached weights.
+No Hugging Face token or CLI is required.
+
+### The intentionally fixed decision contract
+
+`JeverationSchema.CreateRequest(prompt)` creates a JSON **string** state and exactly
+128 choice questions (`code-000` through `code-127`). Each declares canonical candidates
+`"0"` through `"8191"` with opaque descriptions. Candidate objects are shared within a request;
+the million-plus references stay local and never become prompt tokens or a transport payload.
+There is no enormous enum or generated `DecisionDefinition<T>`.
+
+This is **not** a general-purpose business-decision model. `SupportedKinds = Choice` only
+describes the answer kind. The adapter rejects incomplete or altered schemas, binary/score
+questions, altered instructions/candidates, extra content, other model IDs, and unknown
+options **before inference**. A complete schema can be reordered; answers preserve request
+order and position identity. Responses contain actual sampled IDs, **empty probability
+lists**, and no fabricated usage or image-quality confidence.
+
+As an alternative to `IImageGenerator.GenerateAsync`, the low-level path is:
+
+```csharp
+using IDecisionClient client = new JeverationDecisionClient(runtime.SampleAsync);
+DecisionRequest request = JeverationSchema.CreateRequest(prompt);
+DecisionResponse decisions = await client.GetDecisionAsync(request, JeverationSchema.Options(42));
+long[] codes = JeverationSchema.ExtractCodes(decisions);
+byte[] png = await runtime.DecodeAsync(codes, prompt);
+```
+
+The image adapter performs this composition internally, using its **injected** decision
+client's answers, not a bypass or an image hidden in decision metadata. The runnable sample
+observes the returned decision answers without running inference a second time.
+One image, 512 x 512, in-memory PNG only: editing, other counts/sizes/formats/response types,
+streaming options, raw provider factories, and extra options fail explicitly.
+
+Qwen prompts exceeding 128 body tokens are rejected, not silently truncated. The supplied
+chat template is validated. CLIP follows the reference's lowercase/whitespace normalization,
+77-token limit retaining EOS, and **zero** padding. The prebuilt Rust tokenizer binding reads
+the supplied `tokenizer.json` files; the companion configurations are retained in the cache.
+Both token streams were checked against the independent Hugging Face JavaScript tokenizer.
+
+The xoshiro128** stream matches the ONNX JavaScript reference, including mask/code/noise draw
+order and fixed Gumbel samples. Seed zero aliases seed one, as in that reference. An equal
+numeric seed does **not** promise the same image as PyTorch, other providers, or other hardware.
+
+One shared runtime owns the sessions and is disposed by the application, not by adapters
+borrowing it. Generation is serialized; RNG state is request-local. Sessions use one shared
+four-thread intra-op pool with spinning disabled, not eight competing thread pools.
+Create this runtime before other ONNX Runtime consumers initialize the process-global
+environment. Cancellation is checked between stages and signals native `RunOptions.Terminate`;
+an executing native kernel is not guaranteed to stop immediately.
+
+### Observed CPU results
+
+On Windows x64, an 8-core/16-logical-processor host, four inference threads, ONNX Runtime
+1.31.0, Tokenizers.HuggingFace 3.23.1, the example prompt and seed 42:
+
+| Measurement | Observed |
+|---|---|
+| Aspire-started joint sampling | 15.28 seconds |
+| Aspire-started CLIP/decoding/PNG | 3.17 seconds |
+| App preparation + loading + generation, cached assets | 40.17 seconds |
+| Loaded resident working set, separate direct run | 3,616 MiB |
+| Peak working set during generation | Approximately 7,850 MiB |
+| Output | 128 valid code IDs; independently decodable 512 x 512 PNG, 704,290 bytes |
+
+These are observations, not minimum RAM or speed guarantees. Resident working set is not
+total committed/virtual memory. Allow substantial headroom beyond the peak and asset sizes,
+especially on a shared host; check free memory/disk before starting. CPU figures are unrelated
+to the authors' H200 benchmarks.
+
+The published JS CPU reference (onnxruntime-node 1.31.1) produced **128/128 identical codes**,
+identical float32 random-state/Gumbel tensors, and identical decoded 8-bit RGB pixels for this
+fixture. That is one fixture, not benchmark reproduction or cross-platform determinism.
+
+### Validation and optional CUDA configuration
+
+```powershell
+dotnet test test\Jeveration.Decisions.Tests
+dotnet run --project tools\Jeveration.Probe
+```
+
+The focused tests cover contract rejection/reordering, injected answer-to-decoder composition,
+invalid answers, cancellation/error propagation, tokenizer boundaries/fixtures, random draws,
+finite sampling, RGB conversion, and revision rejection. Tokenizer fixture tests skip explicitly
+if the pinned cache has not been prepared. The opt-in probe loads every actual graph, performs
+CPU sampling/decoding, and exercises native cancellation and subsequent runtime reuse.
+
+For an independent numerical comparison, copy `tools\Jeveration.Probe\reference` to an external
+scratch directory, run `npm install` there, then `node verify.mjs <external-fixture-directory>`.
+Pass that fixture directory as the sole argument after `--` to `dotnet run --project
+tools\Jeveration.Probe`. It requires exact code agreement and tolerates at most `1e-6` random
+tensor error and one RGB level. Node is **maintainer-only reference tooling**, not a runtime
+prerequisite for the sample or Aspire. The reference source revision and hash are pinned.
+
+**CUDA is an unverified, strict opt-in experiment, not a claimed GPU-supported model path.**
+The project selects exactly one native package: CPU `Microsoft.ML.OnnxRuntime` by default, or
+`Microsoft.ML.OnnxRuntime.Gpu.Windows` 1.31.0 when the MSBuild property `UseCuda=true`.
+Never add both native packages to a consuming app. Set `JEVERATION_DEVICE=cuda` only with that
+build and the matching NVIDIA driver/CUDA/cuDNN dependencies from the
+[ONNX Runtime compatibility requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html).
+Current default GPU builds use the CUDA 13 family and cuDNN 9, not arbitrary installed CUDA.
+For Aspire, an environment variable `UseCuda=true` supplies that property to child builds.
+For direct execution:
+
+```powershell
+$env:JEVERATION_DEVICE = "cuda"
+dotnet run 08-jeveration.cs -p:UseCuda=true
+```
+
+Missing CUDA registration/dependencies fail; CPU fallback is disabled for requested CUDA.
+Session construction therefore also rejects graphs whose placement requires CPU operators.
+CUDA operator compatibility, placement, memory, and output parity have **not** been validated.
+To return to CPU, remove `UseCuda`/`JEVERATION_DEVICE` overrides and restore/rebuild normally.
+
+No private prompts or raw environment/diagnostic exports belong in published evidence.
+Application logs omit prompt text and model-cache/output paths; GenAI content capture is
+disabled in the AppHost. Dashboard configuration still exposes configured environment values.
+See [third-party notices](THIRD-PARTY-NOTICES.txt) and the bundled
+[Apache-2.0 license](licenses/Apache-2.0.txt); downloaded models and dependencies retain their
+own licenses. Do not redistribute weights without the upstream licenses and notices.
 
 ## Packages
 

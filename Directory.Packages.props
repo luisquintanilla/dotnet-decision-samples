@@ -14,8 +14,15 @@
 
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.AI" Version="$(DecisionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(DecisionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(DecisionsVersion)" />
     <PackageVersion Include="Azure.Identity" Version="1.17.1" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.31.0" />
+    <PackageVersion Include="Tokenizers.HuggingFace" Version="3.23.1" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime.Gpu.Windows" Version="1.31.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.1" />
     <!-- Evaluation 11.x needs a stable Microsoft.Extensions.AI.Abstractions 11, so 03-evaluate.cs stays on 10.x for now. -->
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="10.11.1" />
   </ItemGroup>
