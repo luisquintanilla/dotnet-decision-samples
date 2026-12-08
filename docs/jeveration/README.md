@@ -13,6 +13,33 @@ or hosted API.
 For run options and the full reference, see the
 [Jeveration section of the main README](../../README.md#jeveration-decisions-that-generate-an-image).
 
+## In plain language
+
+You type a sentence, such as "A red fox in a snowy forest." The program then works in three steps:
+
+1. **Read the sentence.** A *language model* (software trained on lots of text) turns your words
+   into numbers it can work with.
+2. **Make 128 picks.** The model answers 128 multiple-choice questions at once. Each answer is
+   one of 8,192 *learned visual pieces*: patterns the model learned from many images. Together,
+   the picks describe the whole picture. They are not tiles in a grid; each pick can affect the
+   whole image.
+3. **Paint the picture.** A *decoder* (a second model that turns picks into pixels) uses the picks
+   and your sentence to paint a 512 x 512 image.
+
+The *seed* is a number that works like shuffling a deck of cards. The same sentence and the same
+seed always give the same picture; a new seed gives a different one.
+
+**Why "decisions"?** Each pick really is a multiple-choice question. That's exactly what .NET's
+`IDecisionClient` interface is built for: ask questions with fixed answer options and get the
+chosen answers back.
+
+**What this is not:** it isn't a chatbot, and it doesn't make business decisions. It only answers
+these 128 picture questions.
+
+![Four steps: your sentence and seed, the model reads it, 128 picks from 8,192 pieces, and a decoder paints the picture](images/eli5-overview.svg)
+
+The real picture from this sentence and seed is at the top of this page.
+
 ## A short primer on Jeveration
 
 Jeveration's project page is titled "System One models now generate". Its argument is that a
@@ -27,7 +54,9 @@ model built for fast, parallel decisions can also generate images in a single fo
   state per image** and conditions every position on it. Each seed gives a different but coherent
   image.
 - **A decoder turns the codes into pixels.** A TA-TiTok-style decoder, guided by the CLIP text
-  embedding of the same prompt, turns the 128 codes into a 512 x 512 image.
+  embedding of the same prompt, turns the 128 codes into a 512 x 512 image. TiTok is a *1D*
+  image tokenizer: the codes are a compact sequence that describes the whole image, not a grid of
+  patches.
 
 The authors report 78 ms per image on one H200 GPU. The CPU numbers below are not comparable to
 that figure.
@@ -64,20 +93,19 @@ invent confidence scores or usage numbers.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    P["Prompt + seed"] --> G["JeverationImageGenerator<br/>(IImageGenerator)"]
-    G -->|"DecisionRequest: 128 questions x 8,192 candidates"| D["JeverationDecisionClient<br/>(IDecisionClient)"]
-    D --> T["PromptTokenizer<br/>Microsoft.ML.Tokenizers over Hugging Face tokenizer.json"]
-    T --> E["ONNX: token embeddings + decision embedding<br/>(shared random state)"]
-    E --> B["ONNX: 8 backbone partitions<br/>(32 layers, one pass)"]
-    B --> H["ONNX: head -> 128 x 8,192 logits"]
-    H --> S["Gumbel-max sampling"]
-    S -->|"DecisionResponse: 128 chosen codes"| G
-    G --> C["ONNX: CLIP text encoder (same prompt)"]
-    C --> R["ONNX: decoder (codes + text guidance)"]
-    R --> O["PNG DataContent, 512 x 512"]
-```
+![JeverationImageGenerator calls JeverationDecisionClient for 128 codes, then runs CLIP text, the decoder and PngEncoder](images/pipeline.svg)
+
+In order:
+
+1. `JeverationImageGenerator` (an `IImageGenerator`) sends a `DecisionRequest` with 128
+   questions of 8,192 candidates each to `JeverationDecisionClient` (an `IDecisionClient`).
+2. The decision client tokenizes the prompt and runs the ONNX graphs: token and decision
+   embeddings (the seeded random state), the eight backbone partitions, and the head, which
+   produces 128 x 8,192 logits.
+3. Gumbel-max sampling picks one code per question, and the client returns them as a
+   `DecisionResponse`.
+4. The image generator runs the CLIP text encoder on the same prompt and the decoder on the
+   codes, then returns the PNG as `DataContent`.
 
 The eight backbone partitions are how the export splits one 32-layer model into files. They run
 once, in sequence, as a single evaluation, not as eight generation rounds.

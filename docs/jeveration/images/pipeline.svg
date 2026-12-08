@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">One decision call picks the codes; the decoder paints them</title>
+  <desc id="desc">JeverationImageGenerator calls JeverationDecisionClient, which tokenizes the prompt, runs the ONNX embeddings, eight backbone partitions and head, and Gumbel-max samples 128 codes. The generator then runs the CLIP text encoder and decoder and encodes a PNG DataContent.</desc>
+  <rect width="1600" height="1000" fill="#1c1a2e"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#34d8b0"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .mono { font-family: 'Cascadia Code', Consolas, 'Courier New', monospace; }
+      .cap { font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+      .code { font-size: 22px; font-weight: 700; fill: #ffffff; }
+      .body { font-size: 24px; fill: #c9c6e3; }
+      .panel { fill: #25233a; }
+      .flow { stroke: #34d8b0; stroke-width: 3; fill: none; }
+    </style>
+  </defs>
+
+  <text x="75" y="90" class="sans" font-size="52" font-weight="700" fill="#ffffff">One decision call picks the codes; the decoder paints them</text>
+  <text x="75" y="138" class="sans" font-size="26" fill="#a99bff">How 05-jeveration.cs composes IImageGenerator, IDecisionClient and ONNX Runtime</text>
+
+  <!-- Image generator boundary -->
+  <rect x="60" y="175" width="1480" height="725" rx="18" fill="none" stroke="#c8a050" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="90" y="215" class="mono" font-size="24" font-weight="700" fill="#c8a050">JeverationImageGenerator : IImageGenerator</text>
+  <text x="1510" y="215" class="sans" font-size="22" fill="#c9c6e3" text-anchor="end">input: prompt + seed</text>
+
+  <!-- Decision client boundary -->
+  <rect x="90" y="235" width="1420" height="330" rx="16" fill="#221f33" stroke="#ff4fa3" stroke-width="2"/>
+  <text x="120" y="272" class="mono" font-size="24" font-weight="700" fill="#ff7ab8">JeverationDecisionClient : IDecisionClient</text>
+  <text x="1480" y="272" class="sans" font-size="22" fill="#c9c6e3" text-anchor="end">DecisionRequest: 128 questions × 8,192 candidates</text>
+
+  <!-- Row 1 -->
+  <rect x="120" y="300" width="316" height="235" rx="14" class="panel"/>
+  <text x="142" y="343" class="sans cap" fill="#c8a050">1 · TOKENIZE</text>
+  <text x="142" y="385" class="mono code">PromptTokenizer</text>
+  <text x="142" y="415" class="mono code">HuggingFaceTokenizer</text>
+  <text x="142" y="460" class="sans body">Qwen prompt IDs,</text>
+  <text x="142" y="492" class="sans body">at most 128 tokens</text>
+
+  <path d="M436,418 L462,418" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="468" y="300" width="316" height="235" rx="14" class="panel"/>
+  <text x="490" y="343" class="sans cap" fill="#5b8bf6">2 · BACKBONE</text>
+  <text x="490" y="385" class="mono code">embed_tokens</text>
+  <text x="490" y="415" class="mono code">decision_embed</text>
+  <text x="490" y="460" class="sans body">prompt + seeded state,</text>
+  <text x="490" y="492" class="sans body">8 partitions, one pass</text>
+
+  <path d="M784,418 L810,418" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="816" y="300" width="316" height="235" rx="14" class="panel"/>
+  <text x="838" y="343" class="sans cap" fill="#5b8bf6">3 · HEAD</text>
+  <text x="838" y="385" class="mono code">head_fp16</text>
+  <text x="838" y="460" class="sans body">128 × 8,192 logits:</text>
+  <text x="838" y="492" class="sans body">a score per candidate</text>
+
+  <path d="M1132,418 L1158,418" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="1164" y="300" width="316" height="235" rx="14" fill="#3a2342" stroke="#ff4fa3" stroke-width="3"/>
+  <text x="1186" y="343" class="sans cap" fill="#ff7ab8">4 · SAMPLE</text>
+  <text x="1186" y="385" class="mono code">ReferenceRandom</text>
+  <text x="1210" y="415" class="mono code">.Sample</text>
+  <text x="1186" y="460" class="sans body">Gumbel-max picks</text>
+  <text x="1186" y="492" class="sans body">one code per question</text>
+
+  <!-- Response leaves the decision client -->
+  <path d="M1322,535 L1322,595 L626,595 L626,634" class="flow" marker-end="url(#arrow)"/>
+  <text x="974" y="625" class="sans" font-size="22" fill="#34d8b0" text-anchor="middle">DecisionResponse: 128 ChoiceDecisionAnswer codes</text>
+
+  <!-- Row 2 -->
+  <rect x="120" y="640" width="316" height="225" rx="14" class="panel"/>
+  <text x="142" y="683" class="sans cap" fill="#5b8bf6">5 · CLIP TEXT</text>
+  <text x="142" y="725" class="mono code">clip_text_fp16</text>
+  <text x="142" y="770" class="sans body">Same original prompt</text>
+  <text x="142" y="802" class="sans body">→ text guidance</text>
+
+  <path d="M436,752 L462,752" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="468" y="640" width="316" height="225" rx="14" class="panel"/>
+  <text x="490" y="683" class="sans cap" fill="#5b8bf6">6 · DECODE</text>
+  <text x="490" y="725" class="mono code">decoder_fp16</text>
+  <text x="490" y="770" class="sans body">codes + guidance</text>
+  <text x="490" y="802" class="sans body">→ 512 × 512 RGB</text>
+
+  <path d="M784,752 L810,752" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="816" y="640" width="316" height="225" rx="14" class="panel"/>
+  <text x="838" y="683" class="sans cap" fill="#c8a050">7 · ENCODE</text>
+  <text x="838" y="725" class="mono code">PngEncoder</text>
+  <text x="838" y="770" class="sans body">8-bit RGB PNG,</text>
+  <text x="838" y="802" class="sans body">no metadata chunks</text>
+
+  <path d="M1132,752 L1158,752" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="1164" y="640" width="316" height="225" rx="14" fill="#203a37" stroke="#34d8b0" stroke-width="3"/>
+  <text x="1186" y="683" class="sans cap" fill="#34d8b0">8 · RESULT</text>
+  <text x="1186" y="725" class="mono code">DataContent</text>
+  <text x="1186" y="770" class="sans body">image/png, one</text>
+  <text x="1186" y="802" class="sans body">512 × 512 image</text>
+
+  <line x1="75" y1="935" x2="1525" y2="935" stroke="#3a3756" stroke-width="2"/>
+  <text x="75" y="975" class="sans" font-size="22" fill="#9e9bbd">Blue steps run ONNX Runtime graphs · Types from src/Jeveration.Decisions; graphs from linoyts/Jeveration-int8-ONNX</text>
+</svg>
