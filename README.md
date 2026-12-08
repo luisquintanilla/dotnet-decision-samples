@@ -125,6 +125,9 @@ that creates the client; the rest of the code stays the same.
 
 ## Jeveration: decisions that generate an image
 
+> For a shareable walkthrough (model primer, architecture, code tour and a generated image), see
+> [docs/jeveration/README.md](docs/jeveration/README.md).
+
 The [official Jeveration release](https://github.com/Carol-lyh/Jeveration) is available.
 This sample uses the **community quantized ONNX derivative**, not the unchanged official
 weights: [linoyts/Jeveration-int8-ONNX](https://huggingface.co/linoyts/Jeveration-int8-ONNX),
