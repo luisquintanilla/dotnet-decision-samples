@@ -2,21 +2,15 @@
   <!--
     Package versions for every sample live here (central package management), so the
     #:package directives in the .cs files don't repeat them.
-
-    The decision APIs aren't on nuget.org yet. Until preview packages ship, DecisionsVersion
-    points at packages you pack locally and drop into local-feed/ (see local-feed/README.md).
-    We'll update this version when the previews publish.
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <DecisionsVersion>11.0.0-decisions.4</DecisionsVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="$(DecisionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(DecisionsVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="11.1.0" />
     <PackageVersion Include="Azure.Identity" Version="1.17.1" />
-    <!-- Evaluation 11.x needs a stable Microsoft.Extensions.AI.Abstractions 11, so 03-evaluate.cs stays on 10.x for now. -->
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="10.11.1" />
   </ItemGroup>
 </Project>

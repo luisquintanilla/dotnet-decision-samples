@@ -10,8 +10,8 @@ is. You describe the questions with a C# record, send any .NET object (and image
 get your record back, filled in with the model's answers.
 
 > [!NOTE]
-> These APIs are experimental (`MEAI001`) and the packages aren't on nuget.org yet. See
-> [Packages](#packages). Expect the API to change.
+> These APIs shipped in `Microsoft.Extensions.AI` 11.1.0 and are experimental (`MEAI001`).
+> Expect the API to change.
 
 ## What you need
 
@@ -110,11 +110,6 @@ builder.Services.AddDecisionClient(services =>
 `UseLogging` adds logging middleware to the pipeline. To write your own middleware, derive from
 `DelegatingDecisionClient` and add it with `Use`.
 
-> [!NOTE]
-> `AddDecisionClient` and the decision middleware ([dotnet/extensions#7999](https://github.com/dotnet/extensions/pull/7999))
-> aren't in the `11.0.0-decisions.4` packages these samples use, so this snippet isn't one of the
-> samples yet.
-
 ## Run decisions locally
 
 LiquidAI's d1 models are small decision models that run on your machine with llama.cpp. See
@@ -125,19 +120,9 @@ that creates the client; the rest of the code stays the same.
 ## Packages
 
 Package versions for all samples are in [`Directory.Packages.props`](Directory.Packages.props),
-so the `#:package` directives in the samples don't repeat them.
-
-The decision APIs aren't on nuget.org yet. Until preview packages ship:
-
-1. Pack `Microsoft.Extensions.AI`, `Microsoft.Extensions.AI.Abstractions`, and
-   `Microsoft.Extensions.AI.OpenAI` from [dotnet/extensions](https://github.com/dotnet/extensions)
-   with the decision changes.
-2. Copy the three `.nupkg` files into [`local-feed/`](local-feed/).
-3. Set `DecisionsVersion` in `Directory.Packages.props` to their version.
-
-[`NuGet.config`](NuGet.config) restores those three packages from `local-feed/` and everything
-else from nuget.org. When the previews publish, we'll update the versions here and remove the
-local feed.
+so the `#:package` directives in the samples don't repeat them. The samples use
+`Microsoft.Extensions.AI`, `Microsoft.Extensions.AI.OpenAI`, and
+`Microsoft.Extensions.AI.Evaluation.Reporting` 11.1.0 from nuget.org.
 
 ## The APIs
 
@@ -145,8 +130,13 @@ local feed.
   `Microsoft.Extensions.AI.Abstractions` ([dotnet/extensions#7795](https://github.com/dotnet/extensions/pull/7795)).
 - `DecisionDefinition<T>`, the typed `GetDecisionAsync`, and `AsAIFunction` are in
   `Microsoft.Extensions.AI` ([dotnet/extensions#7796](https://github.com/dotnet/extensions/pull/7796)).
+- `AddDecisionClient`, `DecisionClientBuilder`, and the logging and `ConfigureOptions` middleware
+  are in `Microsoft.Extensions.AI`
+  ([dotnet/extensions#7999](https://github.com/dotnet/extensions/pull/7999)).
 - The OpenAI and Azure OpenAI provider is in `Microsoft.Extensions.AI.OpenAI`
   ([dotnet/extensions#7957](https://github.com/dotnet/extensions/pull/7957)).
+
+All four shipped in [dotnet/extensions v11.1.0](https://github.com/dotnet/extensions/releases/tag/v11.1.0).
 
 Tell us what you'd use decisions for, and where the API gets in your way, in
 [dotnet/extensions](https://github.com/dotnet/extensions/issues).

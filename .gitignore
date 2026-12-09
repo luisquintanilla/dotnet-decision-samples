@@ -6,6 +6,3 @@ obj/
 
 # Output of 03-evaluate.cs
 eval-results/
-
-# Locally packed preview packages; see local-feed/README.md
-local-feed/*.nupkg
