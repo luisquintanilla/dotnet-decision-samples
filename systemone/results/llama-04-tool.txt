@@ -1,0 +1,12 @@
+[decisions] llama: LlamaDecisionClient, model LiquidAI/d1-3B-GGUF:Q4_K_M
+== One decision tool
+call   TriageTicket({"state":{"id":"refund-request","text":"Customer was charged twice for annual plan. Requesting refund for one of the charges."}})
+result {"category":"Billing","refundProbability":0.9917827788529472,"urgency":0.562789656306716}
+reply  Thank you for your patience. Based on the information provided, we have a high probability of being able to process your refund request. However, please note that the urgency of this case is moderate. We aim to resolve your issue as soon as possible, but it may take up to 5 business days for the refund to be processed and reflected in your account.
+
+If you have any further questions or need assistance, feel free to ask.
+
+== Two decision tools
+call   TriageTicket({"id":"123456","text":"I was charged twice for my annual plan. Refund one of the charges today, this is the third time I've written."})
+error  ArgumentException: The arguments dictionary is missing a value for the required parameter 'state'. (Parameter 'arguments')
+reply  I encountered an issue with triaging your ticket. Could you please provide more details so I can assist you better? Specifically, let me know if you need a refund for one of the charges related to your annual plan.

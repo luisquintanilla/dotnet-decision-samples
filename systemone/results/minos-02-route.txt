@@ -1,0 +1,90 @@
+[decisions] minos: MinosDecisionClient, model LiquidAI/d1-3B-GGUF:Q4_K_M
+[route] fast: P(deep) 2%
+> What is the capital of Australia?
+The capital of Australia is Canberra.
+(qwen2.5:3b)
+
+[route] deep: P(deep) 91%
+> Plan a zero-downtime migration that renames a column in a 2 TB PostgreSQL table used by a live API.
+Migrating a large PostgreSQL table while ensuring zero downtime and renaming a column can be a complex task. Here’s a step-by-step plan to achieve this:
+
+### Step 1: Preparation
+1. **Backup the Database**: Before making any changes, ensure you have a full backup of the database. This is crucial in case something goes wrong.
+2. **Identify Dependencies**: Check if the column is referenced by any foreign keys, indexes, or views. Also, ensure that the column is used in any queries or stored procedures.
+3. **Plan the Migration**: Determine the best time to perform the migration. Ideally, this should be during a maintenance window when the API is not in heavy use.
+
+### Step 2: Create a New Column
+1. **Add a New Column**: Add a new column with the desired name and data type. This column will be used to store the data temporarily.
+   ```sql
+   ALTER TABLE your_table ADD COLUMN new_column_name new_column_data_type;
+   ```
+
+2. **Copy Data**: Copy the data from the old column to the new column.
+   ```sql
+   UPDATE your_table SET new_column_name = old_column_name;
+   ```
+
+3. **Verify Data**: Run a few queries to ensure that the data has been copied correctly.
+   ```sql
+   SELECT * FROM your_table WHERE new_column_name IS NULL OR new_column_name = old_column_name;
+   ```
+
+### Step 3: Rename the Column
+1. **Rename the Column**: Once the data has been copied, rename the old column to a temporary name.
+   ```sql
+   ALTER TABLE your_table RENAME COLUMN old_column_name TO old_column_name_temp;
+   ```
+
+2. **Rename the New Column**: Rename the new column to the old column name.
+   ```sql
+   ALTER TABLE your_table RENAME COLUMN new_column_name TO old_column_name;
+   ```
+
+3. **Drop the Old Column**: Drop the old column with the temporary name.
+   ```sql
+   ALTER TABLE your_table DROP COLUMN old_column_name_temp;
+   ```
+
+### Step 4: Update API and Applications
+1. **Update API**: Ensure that the API and any applications that interact with the database are updated to use the new column name.
+2. **Test**: Thoroughly test the API and applications to ensure that the changes have been applied correctly and that the API continues to function as expected.
+
+### Step 5: Monitor and Validate
+1. **Monitor**: Monitor the database and application for any issues that might arise.
+2. **Validate**: Validate the data and the functionality of the API to ensure that everything is working as expected.
+
+### Step 6: Cleanup
+1. **Remove Old Data**: If necessary, remove any old data or temporary columns.
+2. **Document Changes**: Document the changes made, including the new column name and any other relevant details.
+
+### Example SQL Script
+Here’s an example of how the SQL commands might look:
+
+```sql
+-- Step 2: Add a new column
+ALTER TABLE your_table ADD COLUMN new_column_name new_column_data_type;
+
+-- Step 2: Copy data
+UPDATE your_table SET new_column_name = old_column_name;
+
+-- Step 2: Verify data
+SELECT * FROM your_table WHERE new_column_name IS NULL OR new_column_name = old_column_name;
+
+-- Step 3: Rename the column
+ALTER TABLE your_table RENAME COLUMN old_column_name TO old_column_name_temp;
+ALTER TABLE your_table RENAME COLUMN new_column_name TO old_column_name;
+ALTER TABLE your_table DROP COLUMN old_column_name_temp;
+
+-- Step 4: Update API and applications
+-- Step 5: Monitor and validate
+-- Step 6: Cleanup
+```
+
+### Additional Considerations
+- **Indexes and Constraints**: Ensure that any indexes or constraints are updated accordingly.
+- **Transaction Management**: Use transactions to ensure that the entire process is atomic.
+- **Logging**: Log all changes and steps taken to facilitate rollback if needed.
+
+By following these steps, you can ensure a smooth and zero-downtime migration of the column in your PostgreSQL table.
+(qwen2.5:7b)
+

@@ -1,0 +1,23 @@
+[decisions] minos: MinosDecisionClient, model LiquidAI/d1-3B-GGUF:Q4_K_M
+== Support ticket
+Category: Account
+  Billing    0.5%
+  Technical  0.7%
+  Account    98.7%
+Refund probability: 1.3%
+Expected urgency (0=low, 2=high): 1.55
+Tokens: 225 in, 0 out
+
+== Screenshot
+error  MinosDecisionException: Custom does not support images.
+
+== Unanswered questions, typed
+Every question was answered this time: ProbeDecision { Category = Billing, RefundProbability = 0.3275506578041879, Probe0 = 0.07818394759634034, Probe1 = 0.5350187138314316, Probe2 = 0.09375576209586445 }
+
+== Unanswered questions, untyped
+  category: billing
+  refund: yes 32.8%
+  probe0: yes 7.8%
+  probe1: yes 53.5%
+  probe2: yes 9.4%
+Category: Billing; refund probability: 32.8%; unanswered: []

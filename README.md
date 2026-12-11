@@ -117,6 +117,9 @@ LiquidAI's d1 models are small decision models that run on your machine with lla
 for a sample `IDecisionClient` that talks to a local llama.cpp server. To switch, change the line
 that creates the client; the rest of the code stays the same.
 
+[`systemone/`](systemone/README.md) runs all four samples against a local System One server, through
+either that client or Minos.NET's System One client, and compares the two.
+
 ## Packages
 
 Package versions for all samples are in [`Directory.Packages.props`](Directory.Packages.props),

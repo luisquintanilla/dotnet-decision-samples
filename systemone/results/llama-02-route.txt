@@ -1,0 +1,98 @@
+[decisions] llama: LlamaDecisionClient, model LiquidAI/d1-3B-GGUF:Q4_K_M
+[route] fast: P(deep) 2%
+> What is the capital of Australia?
+The capital of Australia is Canberra.
+(qwen2.5:3b)
+
+[route] deep: P(deep) 91%
+> Plan a zero-downtime migration that renames a column in a 2 TB PostgreSQL table used by a live API.
+Migrating a large PostgreSQL table while ensuring zero downtime and renaming a column can be a complex task. Here’s a step-by-step plan to achieve this:
+
+### Step 1: Preparation
+1. **Backup the Database**: Before making any changes, ensure you have a full backup of the database.
+2. **Identify Dependencies**: Check if the column is referenced by any other tables, views, or functions.
+3. **Plan the Migration**: Determine the best time to perform the migration, considering the load on the API.
+
+### Step 2: Create a New Column
+1. **Add a New Column**: Add a new column with the desired name and data type.
+   ```sql
+   ALTER TABLE your_table_name ADD COLUMN new_column_name data_type;
+   ```
+2. **Populate the New Column**: Use a `DO` block or a script to populate the new column with the data from the old column.
+   ```sql
+   DO $$
+   DECLARE
+       rec record;
+   BEGIN
+       FOR rec IN SELECT old_column_name FROM your_table_name
+       LOOP
+           UPDATE your_table_name SET new_column_name = rec.old_column_name WHERE id = rec.id;
+       END LOOP;
+   END $$;
+   ```
+
+### Step 3: Rename the Old Column
+1. **Rename the Old Column**: Rename the old column to a temporary name.
+   ```sql
+   ALTER TABLE your_table_name RENAME COLUMN old_column_name TO old_column_name_temp;
+   ```
+
+### Step 4: Rename the New Column
+1. **Rename the New Column**: Rename the new column to the old column name.
+   ```sql
+   ALTER TABLE your_table_name RENAME COLUMN new_column_name TO old_column_name;
+   ```
+
+### Step 5: Drop the Old Column
+1. **Drop the Old Column**: Drop the old column with the temporary name.
+   ```sql
+   ALTER TABLE your_table_name DROP COLUMN old_column_name_temp;
+   ```
+
+### Step 6: Test the Migration
+1. **Verify the Data**: Ensure that the data in the new column is correct and that the API is functioning as expected.
+2. **Check Dependencies**: Verify that all dependencies (views, functions, etc.) are still working correctly.
+
+### Step 7: Monitor and Optimize
+1. **Monitor Performance**: Keep an eye on the performance of the API and the database.
+2. **Optimize Queries**: If necessary, optimize queries to improve performance.
+
+### Step 8: Document the Changes
+1. **Document the Migration**: Document the steps taken and any issues encountered during the migration.
+
+### Example SQL Script
+Here’s an example of how you might script the entire process:
+
+```sql
+-- Step 1: Add a new column
+ALTER TABLE your_table_name ADD COLUMN new_column_name data_type;
+
+-- Step 2: Populate the new column
+DO $$
+DECLARE
+    rec record;
+BEGIN
+    FOR rec IN SELECT old_column_name FROM your_table_name
+    LOOP
+        UPDATE your_table_name SET new_column_name = rec.old_column_name WHERE id = rec.id;
+    END LOOP;
+END $$;
+
+-- Step 3: Rename the old column to a temporary name
+ALTER TABLE your_table_name RENAME COLUMN old_column_name TO old_column_name_temp;
+
+-- Step 4: Rename the new column to the old column name
+ALTER TABLE your_table_name RENAME COLUMN new_column_name TO old_column_name;
+
+-- Step 5: Drop the old column with the temporary name
+ALTER TABLE your_table_name DROP COLUMN old_column_name_temp;
+```
+
+### Additional Considerations
+- **Indexes and Constraints**: Ensure that any indexes or constraints on the old column are updated accordingly.
+- **Transaction Management**: Use transactions to ensure that the entire process is atomic.
+- **Testing**: Test the migration in a staging environment before applying it to the live API.
+
+By following these steps, you can ensure a smooth and zero-downtime migration of the column in your PostgreSQL table.
+(qwen2.5:7b)
+

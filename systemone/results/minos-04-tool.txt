@@ -1,0 +1,14 @@
+[decisions] minos: MinosDecisionClient, model LiquidAI/d1-3B-GGUF:Q4_K_M
+== One decision tool
+call   TriageTicket({"state":{"id":"refund-request","text":"Customer was charged twice for annual plan. Requesting refund for one of the charges."}})
+result {"category":"Billing","refundProbability":0.991611697013877,"urgency":0.5762467519657515}
+reply  Thank you for your patience. We understand the inconvenience you're experiencing with your annual plan charges. Based on our records, it appears this is indeed a billing issue. Our system indicates a high probability (99.16%) that a refund will be processed successfully. 
+
+To ensure we handle your request efficiently, could you please provide us with your account details so we can proceed with the refund for one of the duplicate charges? This will help us expedite the process. 
+
+We appreciate your understanding and cooperation. If you have any further questions or need assistance, feel free to ask.
+
+== Two decision tools
+call   TriageTicket({"id":"12345","text":"I was charged twice for my annual plan. Refund one of the charges today, this is the third time I've written."})
+error  ArgumentException: The arguments dictionary is missing a value for the required parameter 'state'. (Parameter 'arguments')
+reply  I'm sorry to hear that you've been charged twice for your annual plan. Let's get this sorted out. Could you please provide me with more details about the charges, such as the dates and the amounts involved? This will help me assist you better.

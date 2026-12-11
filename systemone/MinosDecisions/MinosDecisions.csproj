@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds the Minos.NET.Extensions.AI.Decisions adapter (MarcelRoozekrans/Minos.NET#416) from the pinned submodule in
+    external/Minos.NET, against the released Microsoft.Extensions.AI.Abstractions 11.1.0 package instead of the
+    HintPath to a locally built dotnet/extensions assembly that upstream uses. The sources are compiled unchanged.
+
+    - AssemblyName must stay Minos.NET.Extensions.AI.Decisions: the adapter uses Minos.NET internals (ErrorBodies,
+      RetryAfterHeader, RequestIdHeader, DiagnosticIds) through an InternalsVisibleTo for that name.
+    - That InternalsVisibleTo was added after Minos.NET 2.0.0, so the published Minos.NET 2.0.0 package can't compile
+      the adapter. Minos.NET core is therefore built from the same pinned commit, where it is code-identical to 2.0.0
+      plus that attribute. NuGet resolves Minos.NET.SystemOne 2.0.0's dependency on the Minos.NET package to this
+      project.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AssemblyName>Minos.NET.Extensions.AI.Decisions</AssemblyName>
+    <RootNamespace>Minos.Extensions.AI.Decisions</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <MinosRoot>$(MSBuildThisFileDirectory)..\..\external\Minos.NET\</MinosRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MinosRoot)src\Minos.NET.Extensions.AI.Decisions\*.cs" />
+    <Compile Include="$(MinosRoot)src\Minos.NET.Extensions.AI\ChatErrorMapper.cs" Link="Shared\ChatErrorMapper.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MinosRoot)src\Minos.NET\Minos.NET.csproj" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="System.ClientModel" />
+    <!-- The published System One client the samples use; flows to them through this project. -->
+    <PackageReference Include="Minos.NET.SystemOne" />
+  </ItemGroup>
+
+  <Target Name="MinosRequireSubmodule" BeforeTargets="CollectPackageReferences;BeforeBuild">
+    <Error Condition="!Exists('$(MinosRoot)src\Minos.NET.Extensions.AI.Decisions\MinosDecisionClient.cs')"
+           Text="external/Minos.NET is empty. Run: git submodule update --init" />
+  </Target>
+</Project>
