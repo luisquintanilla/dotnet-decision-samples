@@ -3,7 +3,8 @@
 // Two Microsoft.Extensions.AI.Evaluation evaluators that use a decision model as the judge:
 // a refund policy check (pass / fail / not applicable) and a coherence score from 1 to 5.
 // The sample evaluates fixed replies instead of calling a chat model, so every run shows a pass,
-// a failure, and a reply the policy doesn't apply to.
+// a failure, and a reply the policy doesn't apply to. When a reply fails the refund policy, a chat model
+// writes a short explanation, so the chat model is called only for failures.
 // Local variant of ../03-evaluate.cs: the same code, with the d1 decision model in Ollama instead of Azure OpenAI.
 //   dotnet run local/03-evaluate.cs
 // Results go to eval-results/local/, with an HTML report in that folder.
@@ -24,13 +25,16 @@ using Microsoft.Extensions.AI.Evaluation.Reporting.Formats.Html;
 using Microsoft.Extensions.AI.Evaluation.Reporting.Storage;
 
 using IDecisionClient decisionClient = LocalModels.CreateDecisionClient();
+using IChatClient chat = LocalModels.CreateChatClient();
 string storageRoot = Path.Combine("eval-results", "local");
 
-// The evaluators take the decision client directly: ChatConfiguration only carries an IChatClient.
+// The evaluators take the decision client directly. ChatConfiguration carries the chat client that
+// explains refund policy failures.
 string executionName = DateTime.Now.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture);
 ReportingConfiguration reporting = DiskBasedReportingConfiguration.Create(
     storageRootPath: storageRoot,
     evaluators: [new RefundPolicyEvaluator(decisionClient), new DecisionCoherenceEvaluator(decisionClient)],
+    chatConfiguration: new ChatConfiguration(chat),
     executionName: executionName);
 
 // In your app, send each question to your chat client and evaluate the reply it gives.
@@ -71,6 +75,10 @@ foreach (var (name, question, reply) in scenarios)
         string probabilities = string.Join(", ",
             metric.Metadata?.Where(m => m.Key.StartsWith("p-", StringComparison.Ordinal)).Select(m => $"{m.Key}={m.Value}") ?? []);
         Console.WriteLine($"  {metric.Name}: {value} ({probabilities})");
+        if (metric.Metadata?.ContainsKey("explained-by") == true)
+        {
+            Console.WriteLine($"    Explanation: {metric.Reason}");
+        }
         foreach (EvaluationDiagnostic diagnostic in metric.Diagnostics ?? [])
         {
             Console.WriteLine($"    {diagnostic.Severity}: {diagnostic.Message}");
@@ -93,7 +101,8 @@ Console.WriteLine($"\nReport: {Path.Combine(storageRoot, "report.html")} ({resul
 /// <remarks>
 /// One call asks two questions: whether the policy applies, and whether the response violates it. The response
 /// passes when P(compliant) = 1 - P(violation) meets the threshold. Responses that don't discuss a refund are
-/// not applicable and aren't scored.
+/// not applicable and aren't scored. When a response fails and a chat client is configured, the chat model
+/// explains the failure in <see cref="EvaluationMetric.Reason"/>. Passing responses never call the chat model.
 /// </remarks>
 public sealed class RefundPolicyEvaluator(IDecisionClient decisionClient, double threshold = 0.75) : IEvaluator
 {
@@ -150,6 +159,21 @@ public sealed class RefundPolicyEvaluator(IDecisionClient decisionClient, double
         metric.Interpretation = passed
             ? new EvaluationMetricInterpretation(EvaluationRating.Exceptional)
             : new EvaluationMetricInterpretation(EvaluationRating.Unacceptable, failed: true, reason: $"{RefundPolicyMetricName} is not followed.");
+
+        if (!passed && chatConfiguration is not null)
+        {
+            ChatResponse explanation = await chatConfiguration.ChatClient.GetResponseAsync(
+            [
+                new(ChatRole.System,
+                    "You review customer support replies against this policy: never promise or confirm a refund " +
+                    "without citing a ticket number. The reply below failed the policy. In one or two sentences, " +
+                    "explain what in the reply breaks it."),
+                new(ChatRole.User, $"Customer: {state.Query}\nReply: {state.Response}"),
+            ], cancellationToken: cancellationToken);
+            metric.Reason = $"P(compliant) {F(compliant)} is below the {F(threshold)} threshold. {explanation.Text.Trim()}";
+            metric.AddOrUpdateMetadata("explained-by", explanation.ModelId ?? "chat model");
+        }
+
         return result;
     }
 

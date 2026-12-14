@@ -4,7 +4,7 @@ using OpenAI;
 
 /// <summary>
 /// Creates the clients the samples in this folder use. By default, both talk to Ollama on this machine:
-/// the d1 decision model for decisions, and a Granite 4 chat model for the samples that need one (02 and 04).
+/// the d1 decision model for decisions, and a Granite 4 chat model for the samples that need one (02, 03 and 04).
 /// Set DECISION_SERVER to llama to get decisions from the Llama app on Windows instead.
 /// </summary>
 static class LocalModels

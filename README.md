@@ -93,7 +93,7 @@ Run each one from the repo root with `dotnet run <file>`.
 |---|---|
 | [`01-decide.cs`](01-decide.cs) | A typed decision on a support ticket: category, refund probability, and urgency in one request. Then the same questions about a [screenshot](declined-payment.png), and what happens when the model won't answer some questions. |
 | [`02-route.cs`](02-route.cs) | Route chat requests with a decision: one chat model, low or high reasoning effort, chosen per request by `RoutingChatClient`. Pass your own prompts after `--`. |
-| [`03-evaluate.cs`](03-evaluate.cs) | Use a decision model as the judge in [Microsoft.Extensions.AI.Evaluation](https://learn.microsoft.com/dotnet/ai/evaluation/libraries): a refund policy check and a coherence score, written to an HTML report. |
+| [`03-evaluate.cs`](03-evaluate.cs) | Use a decision model as the judge in [Microsoft.Extensions.AI.Evaluation](https://learn.microsoft.com/dotnet/ai/evaluation/libraries): a refund policy check and a coherence score, written to an HTML report. A chat model explains only the replies that fail the policy. |
 | [`04-tool.cs`](04-tool.cs) | Turn a decision into a tool with `AsAIFunction`, so a chat model can call it. |
 
 ### Evaluate responses
