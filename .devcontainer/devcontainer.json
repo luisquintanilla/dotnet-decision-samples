@@ -1,6 +1,6 @@
 {
-  // .NET 11 and Ollama, with the d1 decision model and two Granite 4 chat models,
-  // so the samples in local/ run without an Azure account.
+  // .NET 11 and Ollama, with the d1 decision model and two Granite 4 chat models, so the samples in
+  // local/ run without an Azure account. The Azure CLI and azd are there for the hosted samples.
   "name": "Decisions in .NET",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {

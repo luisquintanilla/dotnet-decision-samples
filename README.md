@@ -38,18 +38,19 @@ on Windows, see [`local/README.md`](local/README.md).
 ### What you need
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
-- The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The samples sign in
-  with `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys.
+- The [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd)
+  or the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) to sign in. The samples
+  use `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys.
 - A Microsoft Foundry resource with a decision model deployment. `02-route.cs` and `04-tool.cs`
   also need a chat model deployment; for `02-route.cs` it must support reasoning effort.
 
+The Codespace has .NET and the Azure Developer CLI, so you can run these samples there too.
+
 #### Create the resources with azd
 
-With the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd),
-one command creates everything:
+With the Azure Developer CLI, one command creates everything:
 
 ```powershell
-az login
 azd auth login
 azd provision
 ```
@@ -68,7 +69,7 @@ azd down --purge
 
 #### Use a resource you already have
 
-Run `az login` with an account that has a role on the resource that can call its deployments,
+Sign in with `az login` or `azd auth login`, using an account that has a role on the resource that can call its deployments,
 such as **Foundry User** or **Cognitive Services OpenAI User**. Then set these environment
 variables. They take precedence over any values from azd.
 
