@@ -38,15 +38,16 @@ Everything runs on the CPU, so no GPU is needed.
 
 ### Use the Llama app on Windows
 
-The [Llama app](https://github.com/luisquintanilla/llama-windows-dotnet) serves d1 with llama.cpp. Start
-it with `llama serve -hf LiquidAI/d1-3B-GGUF:Q4_K_M`, then point the samples at it:
+The [Llama app](https://llama.app/docs/decision-models) serves d1 with llama.cpp. Launch d1-3B the same
+way you launch a chat model, and Llama serves it on port 9931. Then point the samples at it:
 
 ```powershell
 $env:DECISION_SERVER = "llama"
 dotnet run local/01-decide.cs
 ```
 
-The chat models still come from Ollama.
+The chat models still come from Ollama. For more Llama samples, including images and audio with d1-Omni,
+see [luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet).
 
 ## Samples
 
@@ -63,7 +64,7 @@ The chat models still come from Ollama.
 |---|---|
 | `DECISION_SERVER` | Ollama. Set it to `llama` for the Llama app. |
 | `DECISION_ENDPOINT` | `http://localhost:11434/v1`, or `http://localhost:9931/v1` for the Llama app |
-| `DECISION_MODEL` | `d1`, or `LiquidAI/d1-3B-GGUF:Q4_K_M` for the Llama app |
+| `DECISION_MODEL` | `d1`. The Llama app uses the model you launched. |
 | `CHAT_ENDPOINT` | `http://localhost:11434/v1` |
 | `CHAT_MODEL` | `granite4:tiny-h`, for `04-tool.cs` |
 

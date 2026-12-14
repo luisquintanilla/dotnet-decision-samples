@@ -13,9 +13,29 @@ get your record back, filled in with the model's answers.
 > These APIs shipped in `Microsoft.Extensions.AI` 11.1.0 and are experimental (`MEAI001`).
 > Expect the API to change.
 
-## What you need
+## Start with an open model
 
-To try the samples without an Azure account, skip to [Run decisions locally](#run-decisions-locally).
+You don't need an Azure account to try decisions. LiquidAI's d1 is a small, open decision model that
+runs on a CPU, and [`local/`](local/README.md) runs all four samples against it in
+[Ollama](https://ollama.com), with local chat models too. Only the line that creates each client changes.
+
+The quickest start is a Codespace. It installs .NET and Ollama and pulls the models, so there's nothing
+to set up:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/luisquintanilla/dotnet-decision-samples)
+
+When it's ready, run the first sample from the terminal:
+
+```bash
+dotnet run local/01-decide.cs
+```
+
+To run the samples on your own machine with Ollama, or with the [Llama app](https://llama.app/docs/decision-models)
+on Windows, see [`local/README.md`](local/README.md).
+
+## Run the samples with Azure
+
+### What you need
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The samples sign in
@@ -23,7 +43,7 @@ To try the samples without an Azure account, skip to [Run decisions locally](#ru
 - A Microsoft Foundry resource with a decision model deployment. `02-route.cs` and `04-tool.cs`
   also need a chat model deployment; for `02-route.cs` it must support reasoning effort.
 
-### Create the resources with azd
+#### Create the resources with azd
 
 With the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd),
 one command creates everything:
@@ -46,7 +66,7 @@ The deployments are pay-as-you-go. When you're done, delete everything with:
 azd down --purge
 ```
 
-### Use a resource you already have
+#### Use a resource you already have
 
 Run `az login` with an account that has a role on the resource that can call its deployments,
 such as **Foundry User** or **Cognitive Services OpenAI User**. Then set these environment
@@ -111,18 +131,6 @@ builder.Services.AddDecisionClient(services =>
 
 `UseLogging` adds logging middleware to the pipeline. To write your own middleware, derive from
 `DelegatingDecisionClient` and add it with `Use`.
-
-## Run decisions locally
-
-You don't need Azure to try decisions. LiquidAI's d1 is a small, open decision model that runs on a
-CPU, and [`local/`](local/README.md) runs all four samples against it in [Ollama](https://ollama.com),
-with local chat models too. Only the line that creates each client changes; the rest of the code
-stays the same. Open the repository in a Codespace to start with everything installed:
-
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/luisquintanilla/dotnet-decision-samples)
-
-To run d1 with llama.cpp on Windows instead, see
-[luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet).
 
 ## Packages
 

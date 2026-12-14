@@ -14,9 +14,10 @@ static class LocalModels
     {
         bool llamaApp = string.Equals(Env("DECISION_SERVER"), "llama", StringComparison.OrdinalIgnoreCase);
         var endpoint = new Uri(Env("DECISION_ENDPOINT") ?? (llamaApp ? "http://localhost:9931/v1" : "http://localhost:11434/v1"));
-        string model = Env("DECISION_MODEL") ?? (llamaApp ? "LiquidAI/d1-3B-GGUF:Q4_K_M" : "d1");
+        // The Llama app serves the model you launched, so the samples don't name one.
+        string? model = Env("DECISION_MODEL") ?? (llamaApp ? null : "d1");
 
-        Console.WriteLine($"[decisions] {model} at {endpoint}");
+        Console.WriteLine($"[decisions] {model ?? "the loaded model"} at {endpoint}");
         return new LlamaDecisionClient(endpoint, model) { SendMediaAsBase64 = !llamaApp };
     }
 
