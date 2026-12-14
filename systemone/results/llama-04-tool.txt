@@ -7,6 +7,6 @@ reply  Thank you for your patience. Based on the information provided, we have a
 If you have any further questions or need assistance, feel free to ask.
 
 == Two decision tools
-call   TriageTicket({"id":"123456","text":"I was charged twice for my annual plan. Refund one of the charges today, this is the third time I've written."})
+call   TriageTicket({"text":"I was charged twice for my annual plan. Refund one of the charges today, this is the third time I've written.","id":"123456"})
 error  ArgumentException: The arguments dictionary is missing a value for the required parameter 'state'. (Parameter 'arguments')
 reply  I encountered an issue with triaging your ticket. Could you please provide more details so I can assist you better? Specifically, let me know if you need a refund for one of the charges related to your annual plan.

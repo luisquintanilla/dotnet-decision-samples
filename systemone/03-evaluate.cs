@@ -10,7 +10,8 @@
 #:package Microsoft.Extensions.AI
 #:package Microsoft.Extensions.AI.OpenAI
 #:package Microsoft.Extensions.AI.Evaluation.Reporting
-#:project MinosDecisions
+#:package Minos.NET.Extensions.AI.Decisions
+#:package Minos.NET.SystemOne
 #:include common/SystemOne.cs
 #:include LlamaDecisions/LlamaDecisionClient.cs
 #:property PublishAot=false

@@ -6,35 +6,40 @@ model served by llama.cpp) instead of OpenAI Decisions. Each one can use either 
 
 | `SYSTEMONE_CLIENT` | Client |
 |---|---|
-| `minos` (default) | [Minos.NET.SystemOne](https://www.nuget.org/packages/Minos.NET.SystemOne) 2.0.0's `SystemOneDecisionClient`, adapted to `Microsoft.Extensions.AI.IDecisionClient` by `Minos.NET.Extensions.AI.Decisions` from [MarcelRoozekrans/Minos.NET#416](https://github.com/MarcelRoozekrans/Minos.NET/pull/416). |
+| `minos` (default) | [Minos.NET.SystemOne](https://www.nuget.org/packages/Minos.NET.SystemOne) 2.1.4's `SystemOneDecisionClient`, adapted to `Microsoft.Extensions.AI.IDecisionClient` by [Minos.NET.Extensions.AI.Decisions](https://www.nuget.org/packages/Minos.NET.Extensions.AI.Decisions) 2.1.4. |
 | `llama` | `LlamaDecisionClient` from [luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet), the baseline. |
 
 Only the line that creates the decision client differs from the root samples. It's in
 [`common/SystemOne.cs`](common/SystemOne.cs).
 
-## Where the Minos bridge comes from
+## The Minos client
 
-No published package contains the bridge yet. Minos.NET 2.0.0 (2026-11-25) predates #416, the
-bridge project is `IsPackable=false`, and it uses Minos.NET internals through an
-`InternalsVisibleTo` that was added after 2.0.0. So this folder builds it from source:
+`Minos.NET.Extensions.AI.Decisions` (beta, from [MarcelRoozekrans/Minos.NET#416](https://github.com/MarcelRoozekrans/Minos.NET/pull/416))
+depends on `Minos.NET` and `Microsoft.Extensions.AI.Abstractions` 11.1.0. Its types carry the
+`MEAI001` experimental marker, like the upstream decision types. As
+[its docs](https://marcelroozekrans.github.io/Minos.NET/extensions-ai-decisions) recommend,
+`AsUpstreamDecisionClient()` wraps a Minos client as a `Microsoft.Extensions.AI.IDecisionClient`:
 
-- [`external/Minos.NET`](../external) is a git submodule pinned to `397bdff`, the commit that merged #416.
-- [`MinosDecisions/MinosDecisions.csproj`](MinosDecisions/MinosDecisions.csproj) compiles the bridge's
-  sources from the submodule and references the submodule's `Minos.NET` project. Upstream compiles the
-  bridge against a locally built `Microsoft.Extensions.AI.Abstractions.dll` (dotnet/extensions
-  `8cd9df35`). Its `Microsoft.Extensions.AI.Abstractions` sources are identical to the 11.1.0 release,
-  so this project uses the 11.1.0 package instead, and the bridge compiles unchanged.
-- `Minos.NET.SystemOne` 2.0.0 comes from NuGet. Its `Minos.NET` dependency resolves to the submodule
-  project.
+```csharp
+#pragma warning disable MEAI001 // The decision APIs are experimental.
+using Microsoft.Extensions.AI;
+using Minos.Extensions.AI.Decisions;
+using Minos.SystemOne;
 
-When a Minos.NET release includes the bridge, the submodule and the project can be replaced with
-package references.
+using IDecisionClient client = new SystemOneDecisionClient(new SystemOneDecisionClientOptions
+{
+    Provider = SystemOneProvider.Custom,      // any server that speaks /v1/systemone
+    BaseAddress = new Uri("http://localhost:9931/"),
+    Model = "LiquidAI/d1-3B-GGUF:Q4_K_M",
+}).AsUpstreamDecisionClient();
+```
+
+Disposing the adapter disposes the Minos client.
 
 ## Run them
 
 You need:
 
-- The submodule: `git submodule update --init`.
 - A System One server serving d1, for example `llama serve -hf LiquidAI/d1-3B-GGUF:Q4_K_M` (the Llama
   app's default port is 9931), as described in llama-windows-dotnet.
 - [Ollama](https://ollama.com) with `qwen2.5:3b` and `qwen2.5:7b`, for the chat model in 02 and 04.
@@ -64,22 +69,22 @@ What changes from the root samples, besides the client:
 ## Results
 
 Both clients against the same server (llama.cpp serving `LiquidAI/d1-3B-GGUF:Q4_K_M`), captured in
-[`results/`](results). Probabilities can differ slightly; answers, kinds, routing and evaluation
-results are what has to match.
+[`results/`](results) with Minos.NET 2.1.4. Probabilities can differ slightly; answers, kinds, routing
+and evaluation results are what has to match.
 
 | Sample | Matches | Details |
 |---|---|---|
 | 01 Support ticket | Yes | Account 98.7%, refund 1.3%, urgency 1.55, 225 input tokens with both. |
-| 01 Screenshot | **No** | Baseline: Billing 98.2%. Minos: `MinosDecisionException: Custom does not support images.` See gap 1. |
-| 01 Unanswered, typed | Yes | Every question answered; same answers and kinds. Probe probabilities differ by up to 0.4 points (Probe1 53.1% vs 53.5%). |
+| 01 Screenshot | **No** | Baseline: Billing 98.1%. Minos: `MinosDecisionException: Custom does not support images.` See gap 1. |
+| 01 Unanswered, typed | Yes | Every question answered; identical answers, kinds and probabilities. |
 | 01 Unanswered, untyped | Yes | Identical output, `unanswered: []`. |
 | 02 Route | Yes | Capital of Australia: fast, P(deep) 2%. PostgreSQL migration: deep, P(deep) 91%. |
 | 03 Evaluate | Yes | All 6 scenarios give the same coherence levels (5, 5, 5, 4, 4, n/a) and refund verdicts (pass, fail, n/a, fail, n/a, n/a). Probabilities match to 0.01. |
 | 04 One tool | Yes | `TriageTicket` returns Billing, refund 99.2%, urgency 0.56 (baseline) and 0.58 (Minos). |
 | 04 Two tools | Same with both | `qwen2.5:7b` calls `TriageTicket` without the `state` wrapper, so the call fails with `ArgumentException` for both clients. The local chat model causes this, not the decision client. |
 
-The chat replies in 02 and 04 aren't byte-identical between runs, even with temperature 0 and a seed;
-Ollama's output isn't fully deterministic.
+The chat replies in 02 and 04 aren't always byte-identical between runs, even with temperature 0 and
+a seed; Ollama's output isn't fully deterministic.
 
 llama.cpp answers every question, so the samples never take the Unanswered path against a real server.
 To test it, a proxy in front of the server removed the last answer from each response, or set it to
@@ -92,21 +97,27 @@ To test it, a proxy in front of the server removed the last answer from each res
 
 ## Gaps
 
-1. **Images.** The `Custom` provider preset says it doesn't support images, so the bridge rejects
-   the screenshot before anything is sent. With `MINOS_IMAGES=true` the request goes through, but Minos
-   puts the image in `state` as an inline content part. This server reads images from a separate
-   `images` field, as the baseline sends them, so it takes the base64 data as text: 14,949 input tokens
-   instead of 405, and the answer is Technical (84.2%) instead of Billing (98.2%). Minos would need
-   a way to send System One images in the `images` field, or the server would need to accept them in
-   `state`.
-2. **Unanswered questions.** Minos.NET.SystemOne treats a response that leaves a question unanswered
-   as invalid and throws, so the bridge never returns `UnansweredDecisionAnswer`. Callers get
-   `MinosDecisionException` instead of `DecisionUnansweredException`, and an untyped response never
-   has `Unanswered` entries. The bridge does map a Minos refusal (`DecisionErrorKind.Refused`) to
+Checked against Minos.NET 2.1.4.
+
+1. **Images (open).** The `Custom` provider preset says it doesn't support images, so the adapter
+   rejects the screenshot before anything is sent. With `MINOS_IMAGES=true` the request goes through,
+   but Minos puts the image in `state` as an `image_url` part, which is how its docs say every System
+   One preset sends images. This server reads images from a separate `images` field, as the baseline
+   sends them, so it takes the base64 data as text: 14,949 input tokens instead of 405, and the answer
+   is Technical (84.5%) instead of Billing (98.1%). Minos would need a way to send System One images
+   in the `images` field, or the server would need to accept them in `state`.
+2. **Unanswered questions (open).** Minos.NET.SystemOne treats a response that leaves a question
+   unanswered as invalid and throws, so the adapter never returns `UnansweredDecisionAnswer`. Callers
+   get `MinosDecisionException` instead of `DecisionUnansweredException`, and an untyped response never
+   has `Unanswered` entries. The adapter does map a Minos refusal (`DecisionErrorKind.Refused`) to
    Unanswered answers, but this transport doesn't produce one for a missing answer.
-3. **Packaging.** The bridge isn't on NuGet and needs Minos.NET built from source (see above).
-4. **Name clash.** `Minos` and `Microsoft.Extensions.AI` both define `IDecisionClient`,
-   `DecisionRequest` and `DecisionResponse`, so a file can't import both namespaces. `common/SystemOne.cs`
-   imports `Minos.SystemOne` and `Minos.Extensions.AI.Decisions`, not `Minos`.
-5. **Small probability differences.** The two clients write slightly different requests, and some
-   probabilities differ by under half a point. No answer changed.
+3. **Packaging (fixed in 2.1.0).** The adapter ships as `Minos.NET.Extensions.AI.Decisions`, in beta.
+   Before 2.1.0 it was unpublished and needed Minos.NET built from source.
+4. **Name clash (open, by design).** `Minos` and `Microsoft.Extensions.AI` both define
+   `IDecisionClient`, `DecisionRequest` and `DecisionResponse`, so a file can't import both namespaces
+   without aliases; Minos's docs say the same. Creating the client only needs `Minos.SystemOne` and
+   `Minos.Extensions.AI.Decisions`, so the snippet above and `common/SystemOne.cs` don't import `Minos`.
+5. **Native AOT.** The adapter is AOT-compatible, but `DecisionDefinition<T>.Create` in
+   `Microsoft.Extensions.AI` needs reflection-based JSON for `T` (or a `JsonSerializerOptions` with
+   source-generated metadata). File-based apps default to `PublishAot=true`, so the samples set
+   `PublishAot=false`. This affects the baseline the same way.

@@ -6,7 +6,8 @@
 //   dotnet run systemone/04-tool.cs
 #:package Microsoft.Extensions.AI
 #:package Microsoft.Extensions.AI.OpenAI
-#:project MinosDecisions
+#:package Minos.NET.Extensions.AI.Decisions
+#:package Minos.NET.SystemOne
 #:include common/SystemOne.cs
 #:include LlamaDecisions/LlamaDecisionClient.cs
 #:property PublishAot=false

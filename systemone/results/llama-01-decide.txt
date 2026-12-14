@@ -10,15 +10,15 @@ Tokens: 225 in, 0 out
 
 == Screenshot
 Category: Billing
-  Billing    98.2%
+  Billing    98.1%
   Technical  1.3%
   Account    0.6%
-Refund probability: 16.1%
-Expected urgency (0=low, 2=high): 0.94
+Refund probability: 15.9%
+Expected urgency (0=low, 2=high): 0.95
 Tokens: 405 in, 0 out
 
 == Unanswered questions, typed
-Every question was answered this time: ProbeDecision { Category = Billing, RefundProbability = 0.3275506578041879, Probe0 = 0.07848869965568545, Probe1 = 0.5307676182356421, Probe2 = 0.09375576209586445 }
+Every question was answered this time: ProbeDecision { Category = Billing, RefundProbability = 0.3275506578041879, Probe0 = 0.07818394759634034, Probe1 = 0.5350187138314316, Probe2 = 0.09375576209586445 }
 
 == Unanswered questions, untyped
   category: billing

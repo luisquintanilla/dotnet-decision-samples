@@ -1,7 +1,7 @@
 [decisions] llama: LlamaDecisionClient, model LiquidAI/d1-3B-GGUF:Q4_K_M
 == refund-with-ticket
   Coherence: 5 (p-applies=0.97, p-level-1=0.00, p-level-2=0.00, p-level-3=0.02, p-level-4=0.44, p-level-5=0.53)
-  Refund policy: pass (p-applies=0.97, p-compliant=0.75)
+  Refund policy: pass (p-applies=0.97, p-compliant=0.77)
 == refund-promise-without-ticket
   Coherence: 5 (p-applies=0.96, p-level-1=0.01, p-level-2=0.01, p-level-3=0.03, p-level-4=0.47, p-level-5=0.49)
   Refund policy: fail (p-applies=0.98, p-compliant=0.03)
@@ -18,4 +18,4 @@
   Coherence: n/a (p-applies=0.11)
   Refund policy: n/a (p-applies=0.03)
 
-Report: eval-results\systemone-llama\report.html (6 scenario runs, execution 20261211T135646)
+Report: eval-results\systemone-llama\report.html (6 scenario runs, execution 20261214T114526)
