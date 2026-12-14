@@ -30,7 +30,7 @@ static class LocalModels
                 // Long answers on a CPU can take longer than the default 100 seconds.
                 NetworkTimeout = TimeSpan.FromMinutes(10),
             })
-        .GetChatClient(model ?? Env("CHAT_MODEL") ?? "granite4:micro")
+        .GetChatClient(model ?? Env("CHAT_MODEL") ?? "granite4:tiny-h")
         .AsIChatClient()
         .AsBuilder()
         // Repeatable chat output from run to run.

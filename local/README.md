@@ -28,8 +28,8 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) an
 
 ```bash
 ollama pull d1               # the decision model
-ollama pull granite4:micro   # chat model for 02 (fast route) and 04
-ollama pull granite4:tiny-h  # chat model for 02 (deep route)
+ollama pull granite4:micro   # chat model for 02 (fast route)
+ollama pull granite4:tiny-h  # chat model for 02 (deep route) and 04
 
 dotnet run local/01-decide.cs
 ```
@@ -55,7 +55,7 @@ The chat models still come from Ollama.
 | [`01-decide.cs`](01-decide.cs) | Nothing besides the client. |
 | [`02-route.cs`](02-route.cs) | Routes between two models, `granite4:micro` (fast) and `granite4:tiny-h` (deep), instead of one model at two reasoning efforts. |
 | [`03-evaluate.cs`](03-evaluate.cs) | Writes results to `eval-results/local`. |
-| [`04-tool.cs`](04-tool.cs) | Nothing besides the client. |
+| [`04-tool.cs`](04-tool.cs) | Uses `granite4:tiny-h`, which passes the ticket to the tool more reliably than `granite4:micro`. |
 
 ## Settings
 
@@ -65,7 +65,7 @@ The chat models still come from Ollama.
 | `DECISION_ENDPOINT` | `http://localhost:11434/v1`, or `http://localhost:9931/v1` for the Llama app |
 | `DECISION_MODEL` | `d1`, or `LiquidAI/d1-3B-GGUF:Q4_K_M` for the Llama app |
 | `CHAT_ENDPOINT` | `http://localhost:11434/v1` |
-| `CHAT_MODEL` | `granite4:micro`, for `04-tool.cs` |
+| `CHAT_MODEL` | `granite4:tiny-h`, for `04-tool.cs` |
 
 ## Differences between servers
 
@@ -73,6 +73,7 @@ Ollama and llama.cpp take images in different forms. Ollama wants plain base64, 
 data URL. `LlamaDecisionClient` sends data URLs unless you set `SendMediaAsBase64`, which
 `LocalModels.cs` does for Ollama.
 
-Small chat models are less reliable at calling tools than the models in Azure. `granite4:micro` calls
+Small chat models are less reliable at calling tools than the models in Azure. `granite4:tiny-h` calls
 the decision tools in `04-tool.cs` with the right arguments, but like other small models it usually
-calls one tool per turn, even when two are offered. Its replies can also change from run to run.
+calls one tool per turn, even when two are offered. `granite4:micro` sometimes sends the ticket as a
+string instead of an object, which fails. Its replies can also change from run to run.
