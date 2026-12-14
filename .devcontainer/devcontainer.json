@@ -1,0 +1,32 @@
+{
+  // .NET 11 and Ollama, with the d1 decision model and two Granite 4 chat models,
+  // so the samples in local/ run without an Azure account.
+  "name": "Decisions in .NET",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": {
+      "version": "11.0"
+    },
+    "ghcr.io/devcontainers/features/azure-cli:1": {},
+    "ghcr.io/azure/azure-dev/azd:0": {}
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start-ollama.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csharp"
+      ]
+    },
+    "codespaces": {
+      "openFiles": [
+        "local/README.md"
+      ]
+    }
+  }
+}

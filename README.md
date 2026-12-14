@@ -15,6 +15,8 @@ get your record back, filled in with the model's answers.
 
 ## What you need
 
+To try the samples without an Azure account, skip to [Run decisions locally](#run-decisions-locally).
+
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). The samples sign in
   with `DefaultAzureCredential` and Microsoft Entra ID, so there are no keys.
@@ -112,13 +114,15 @@ builder.Services.AddDecisionClient(services =>
 
 ## Run decisions locally
 
-LiquidAI's d1 models are small decision models that run on your machine with llama.cpp. See
-[luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet)
-for a sample `IDecisionClient` that talks to a local llama.cpp server. To switch, change the line
-that creates the client; the rest of the code stays the same.
+You don't need Azure to try decisions. LiquidAI's d1 is a small, open decision model that runs on a
+CPU, and [`local/`](local/README.md) runs all four samples against it in [Ollama](https://ollama.com),
+with local chat models too. Only the line that creates each client changes; the rest of the code
+stays the same. Open the repository in a Codespace to start with everything installed:
 
-[`systemone/`](systemone/README.md) runs all four samples against a local System One server, through
-either that client or Minos.NET's System One client, and compares the two.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/luisquintanilla/dotnet-decision-samples)
+
+To run d1 with llama.cpp on Windows instead, see
+[luisquintanilla/llama-windows-dotnet](https://github.com/luisquintanilla/llama-windows-dotnet).
 
 ## Packages
 

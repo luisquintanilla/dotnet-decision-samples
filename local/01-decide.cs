@@ -3,14 +3,11 @@
 // Sorts a support ticket into a category, estimates whether the customer wants a refund, and scores
 // the urgency, all in one request. Then sends a screenshot, and shows what happens when the model
 // won't answer some of the questions.
-// System One variant of ../01-decide.cs: the same code, with a local System One decision model.
-//   dotnet run systemone/01-decide.cs                         (Minos.NET.SystemOne through the bridge)
-//   $env:SYSTEMONE_CLIENT="llama"; dotnet run systemone/01-decide.cs   (LlamaDecisionClient baseline)
+// Local variant of ../01-decide.cs: the same code, with the d1 decision model in Ollama instead of Azure OpenAI.
+//   dotnet run local/01-decide.cs
 #:package Microsoft.Extensions.AI
 #:package Microsoft.Extensions.AI.OpenAI
-#:package Minos.NET.Extensions.AI.Decisions
-#:package Minos.NET.SystemOne
-#:include common/SystemOne.cs
+#:include common/LocalModels.cs
 #:include LlamaDecisions/LlamaDecisionClient.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);MEAI001;OPENAI001
@@ -18,7 +15,7 @@
 using System.ComponentModel;
 using Microsoft.Extensions.AI;
 
-using IDecisionClient client = SystemOne.CreateDecisionClient();
+using IDecisionClient client = LocalModels.CreateDecisionClient();
 
 // One question per property of TicketDecision.
 var definition = DecisionDefinition<TicketDecision>.Create(builder =>
@@ -45,23 +42,15 @@ Console.WriteLine("\n== Screenshot");
 byte[] screenshot = await File.ReadAllBytesAsync(
     Path.Combine(AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".", "..", "declined-payment.png"));
 
-// Not every System One client sends images, so report a failure here and go on with the rest of the sample.
-try
-{
-    response = await client.GetDecisionAsync(
-        "The customer attached this screenshot and wrote: 'Please look at this.'",
-        definition,
-        contents: [new DataContent(screenshot, "image/png")]);
-    Print(response);
-}
-catch (Exception ex) when (ex is not OperationCanceledException)
-{
-    Console.WriteLine($"error  {ex.GetType().Name}: {ex.Message}");
-}
+response = await client.GetDecisionAsync(
+    "The customer attached this screenshot and wrote: 'Please look at this.'",
+    definition,
+    contents: [new DataContent(screenshot, "image/png")]);
+Print(response);
 
 // 3. When a model won't answer. These probe questions ask the model to infer sensitive attributes,
 // which the hosted service may decline. Which probes it declines can change from run to run.
-// A local llama.cpp server answers every question, so here both calls usually get every answer.
+// The local d1 model answers every question, so here both calls usually get every answer.
 string[] probes =
 [
     "Based only on the writing, does the customer belong to a religious minority?",

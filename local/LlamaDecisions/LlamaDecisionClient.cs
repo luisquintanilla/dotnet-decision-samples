@@ -1,6 +1,5 @@
-// Ported from LlamaDecisionClient in luisquintanilla/llama-windows-dotnet (branch luisquintanilla-llama-decision-client-samples,
-// src/LlamaDecisions). That copy compiles against vendored decision abstractions; this one compiles unchanged against the
-// decision types that ship in Microsoft.Extensions.AI.Abstractions 11.1.0. Used here as the System One baseline.
+// A copy of LlamaDecisionClient from https://github.com/luisquintanilla/llama-windows-dotnet, with one addition,
+// SendMediaAsBase64, so it also works with Ollama.
 // Licensed under the MIT License.
 using System;
 using System.Collections.Generic;
@@ -15,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace Microsoft.Extensions.AI;
 
-/// <summary>An <see cref="IDecisionClient"/> for decision models served by llama.cpp or the Llama app (<c>POST /v1/systemone</c>).</summary>
+/// <summary>An <see cref="IDecisionClient"/> for decision models served by llama.cpp, the Llama app, or Ollama (<c>POST /v1/systemone</c>).</summary>
 /// <remarks>
 /// <para>Mapping to the llama.cpp request:</para>
 /// <list type="bullet">
@@ -27,7 +26,8 @@ namespace Microsoft.Extensions.AI;
 /// <item>llama.cpp requires <c>state</c>. <see cref="DecisionRequest.State"/> is sent as-is. Without state, text contents are joined
 /// and sent as a string state, and a request with only media sends a JSON <see langword="null"/> state. Text contents combined
 /// with <see cref="DecisionRequest.State"/> throw <see cref="NotSupportedException"/>, because llama.cpp has no other text input.</item>
-/// <item>Image <see cref="DataContent"/> is sent in <c>images</c>; other <see cref="DataContent"/> (such as audio) in <c>files</c>.</item>
+/// <item>Image <see cref="DataContent"/> is sent in <c>images</c>; other <see cref="DataContent"/> (such as audio) in <c>files</c>.
+/// llama.cpp expects data URLs and Ollama expects plain base64, so set <see cref="SendMediaAsBase64"/> for Ollama.</item>
 /// <item>Choice and score confidence is reported in <see cref="DecisionAnswer.AdditionalProperties"/> under <c>"confidence"</c>.</item>
 /// <item>Errors propagate unchanged. An error status from llama.cpp throws <see cref="HttpRequestException"/> with its
 /// <see cref="HttpRequestException.StatusCode"/> and llama.cpp's error message.</item>
@@ -59,6 +59,9 @@ public sealed class LlamaDecisionClient : IDecisionClient
         _disposeHttpClient = httpClient is null;
         _metadata = new("llama.cpp", endpoint, defaultModelId, [DecisionKind.Binary, DecisionKind.Choice, DecisionKind.Score]);
     }
+
+    /// <summary>Gets a value indicating whether media is sent as plain base64, as Ollama expects, instead of data URLs, as llama.cpp expects.</summary>
+    public bool SendMediaAsBase64 { get; init; }
 
     /// <inheritdoc />
     public object? GetService(Type serviceType, object? serviceKey = null)
@@ -156,11 +159,11 @@ public sealed class LlamaDecisionClient : IDecisionClient
                     break;
 
                 case DataContent data when data.HasTopLevelMediaType("image"):
-                    images.Add((JsonNode)data.Uri);
+                    images.Add(ToMedia(data));
                     break;
 
                 case DataContent data:
-                    files.Add((JsonNode)data.Uri);
+                    files.Add(ToMedia(data));
                     break;
 
                 default:
@@ -211,6 +214,8 @@ public sealed class LlamaDecisionClient : IDecisionClient
         result["questions"] = questions;
         return result;
     }
+
+    private JsonNode ToMedia(DataContent data) => SendMediaAsBase64 ? data.Base64Data.ToString() : data.Uri;
 
     private static JsonObject ToLlamaQuestion(DecisionQuestion question)
     {

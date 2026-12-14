@@ -2,26 +2,24 @@
 // 02: Route chat requests with a decision.
 // Two local chat models. A decision model reads each request and RoutingChatClient sends easy
 // ones to the small model and hard ones to the large model.
-// System One variant of ../02-route.cs. Local models have no reasoning effort setting, so the two
-// routes are two Ollama models instead of one model at two efforts. The routing code is unchanged.
-//   dotnet run systemone/02-route.cs
-//   dotnet run systemone/02-route.cs -- "What is the capital of Australia?" "Plan a zero-downtime migration..."
+// Local variant of ../02-route.cs: the same code, with the d1 decision model in Ollama instead of Azure OpenAI.
+// The routes are two Ollama models instead of one model at two reasoning efforts. The routing code is unchanged.
+//   dotnet run local/02-route.cs
+//   dotnet run local/02-route.cs -- "What is the capital of Australia?" "Plan a zero-downtime migration..."
 #:package Microsoft.Extensions.AI
 #:package Microsoft.Extensions.AI.OpenAI
-#:package Minos.NET.Extensions.AI.Decisions
-#:package Minos.NET.SystemOne
-#:include common/SystemOne.cs
+#:include common/LocalModels.cs
 #:include LlamaDecisions/LlamaDecisionClient.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);MEAI001;OPENAI001
 
 using Microsoft.Extensions.AI;
 
-using IDecisionClient decisions = SystemOne.CreateDecisionClient();
+using IDecisionClient decisions = LocalModels.CreateDecisionClient();
 
 // Two routes: a small, fast model and a larger one.
-using IChatClient fast = SystemOne.CreateChatClient("qwen2.5:3b");
-using IChatClient deep = SystemOne.CreateChatClient("qwen2.5:7b");
+using IChatClient fast = LocalModels.CreateChatClient("granite4:micro");
+using IChatClient deep = LocalModels.CreateChatClient("granite4:tiny-h");
 
 var routeDefinition = DecisionDefinition<RouteDecision>.Create(builder =>
     builder.BinaryProbability(result => result.DeepProbability,

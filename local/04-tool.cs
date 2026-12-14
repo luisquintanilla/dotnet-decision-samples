@@ -2,13 +2,11 @@
 // 04: Use a decision as a tool.
 // AsAIFunction turns a decision definition into an AIFunction that a chat model can call.
 // The first request offers one decision tool; the second offers two, each with its own name.
-// System One variant of ../04-tool.cs: a local System One decision model, and a local Ollama chat model that calls it.
-//   dotnet run systemone/04-tool.cs
+// Local variant of ../04-tool.cs: the same code, with the d1 decision model in Ollama instead of Azure OpenAI.
+//   dotnet run local/04-tool.cs
 #:package Microsoft.Extensions.AI
 #:package Microsoft.Extensions.AI.OpenAI
-#:package Minos.NET.Extensions.AI.Decisions
-#:package Minos.NET.SystemOne
-#:include common/SystemOne.cs
+#:include common/LocalModels.cs
 #:include LlamaDecisions/LlamaDecisionClient.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);MEAI001;OPENAI001
@@ -17,7 +15,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 
-using IDecisionClient decisionClient = SystemOne.CreateDecisionClient();
+using IDecisionClient decisionClient = LocalModels.CreateDecisionClient();
 
 var definition = DecisionDefinition<TicketDecision>.Create(builder =>
 {
@@ -40,7 +38,7 @@ var escalation = DecisionDefinition<EscalationDecision>.Create(builder =>
 AIFunction triage = definition.AsAIFunction<SupportTicket>(decisionClient, new() { Name = "TriageTicket" });
 AIFunction assess = escalation.AsAIFunction<SupportTicket>(decisionClient, new() { Name = "AssessEscalation" });
 
-using IChatClient chat = SystemOne.CreateChatClient()
+using IChatClient chat = LocalModels.CreateChatClient()
     .AsBuilder()
     .UseFunctionInvocation()
     .Build();

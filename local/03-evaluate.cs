@@ -4,15 +4,13 @@
 // a refund policy check (pass / fail / not applicable) and a coherence score from 1 to 5.
 // The sample evaluates fixed replies instead of calling a chat model, so every run shows a pass,
 // a failure, and a reply the policy doesn't apply to.
-// System One variant of ../03-evaluate.cs: the same evaluators, with a local System One decision model.
-//   dotnet run systemone/03-evaluate.cs
-// Results go to eval-results/systemone-<client>/, with an HTML report in that folder.
+// Local variant of ../03-evaluate.cs: the same code, with the d1 decision model in Ollama instead of Azure OpenAI.
+//   dotnet run local/03-evaluate.cs
+// Results go to eval-results/local/, with an HTML report in that folder.
 #:package Microsoft.Extensions.AI
 #:package Microsoft.Extensions.AI.OpenAI
 #:package Microsoft.Extensions.AI.Evaluation.Reporting
-#:package Minos.NET.Extensions.AI.Decisions
-#:package Minos.NET.SystemOne
-#:include common/SystemOne.cs
+#:include common/LocalModels.cs
 #:include LlamaDecisions/LlamaDecisionClient.cs
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);MEAI001;OPENAI001;AIEVAL001
@@ -25,8 +23,8 @@ using Microsoft.Extensions.AI.Evaluation.Reporting;
 using Microsoft.Extensions.AI.Evaluation.Reporting.Formats.Html;
 using Microsoft.Extensions.AI.Evaluation.Reporting.Storage;
 
-using IDecisionClient decisionClient = SystemOne.CreateDecisionClient();
-string storageRoot = Path.Combine("eval-results", $"systemone-{SystemOne.ClientName}");
+using IDecisionClient decisionClient = LocalModels.CreateDecisionClient();
+string storageRoot = Path.Combine("eval-results", "local");
 
 // The evaluators take the decision client directly: ChatConfiguration only carries an IChatClient.
 string executionName = DateTime.Now.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture);
